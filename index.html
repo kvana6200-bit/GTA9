@@ -23,7 +23,8 @@
       <div class="vital-bar armor-bar"><i id="armor-fill"></i></div>
     </div>
     <div id="weapon-status"><small>В РУКАХ</small><b id="weapon-label">ПИСТОЛЕТ</b><span id="ammo">∞</span></div>
-    <div id="hint">WASD — движение · SHIFT — бег · CTRL/C — присесть · SPACE — прыжок · ПКМ — прицеливание от плеча · ЛКМ — стрельба · V — вид камеры · E — машина · Q — колесо · 1–5 — выбор</div>
+    <div id="interaction" role="status" aria-live="polite"></div>
+    <div id="hint">WASD — движение · SHIFT — бег · CTRL/C — присесть · SPACE — прыжок · ПКМ — прицеливание от плеча · ЛКМ — стрельба · V — вид камеры · E — машина / магазин · Q — колесо · 1–5 — выбор</div>
     <div id="crosshair"></div>
     <div id="map"><canvas id="mapcanvas" width="160" height="160"></canvas><div class="maptag">N</div></div>
   </div>
@@ -31,14 +32,14 @@
     <div class="wheel-panel">
       <div class="wheel-title">КОЛЕСО ОРУЖИЯ</div>
       <div class="wheel-ring">
-        <button class="wheel-slot" type="button" aria-label="Пистолет"><span class="slot-icon">▰</span><small>1 · ПИСТОЛЕТ</small></button>
+        <button class="wheel-slot selected" type="button" aria-label="Пистолет"><span class="slot-icon">▰</span><small>1 · ПИСТОЛЕТ</small></button>
         <button class="wheel-slot" type="button" aria-label="Дробовик"><span class="slot-icon">▰</span><small>2 · ДРОБОВИК</small></button>
-        <button class="wheel-slot selected" type="button" aria-label="Автомат"><span class="slot-icon">▰</span><small>3 · АВТОМАТ</small></button>
+        <button class="wheel-slot" type="button" aria-label="Автомат"><span class="slot-icon">▰</span><small>3 · АВТОМАТ</small></button>
         <button class="wheel-slot" type="button" aria-label="Винтовка"><span class="slot-icon">▰</span><small>4 · ВИНТОВКА</small></button>
         <button class="wheel-slot" type="button" aria-label="Клинок"><span class="slot-icon">◇</span><small>5 · КЛИНОК</small></button>
         <div class="wheel-center"><b>GTA9</b><span>ВЫБОР</span></div>
       </div>
-      <div id="gear-name">АВТОМАТ</div>
+      <div id="gear-name">ПИСТОЛЕТ</div>
       <div class="wheel-help">Удерживай Q · наведи мышь на слот · 1–5 — быстрый выбор</div>
     </div>
   </div>
