@@ -139,10 +139,21 @@ function makeWeapon(index) {
     block(root,.075,.075,.55,metal,0,.015,-.22);
     piece(root,new THREE.ConeGeometry(.085,.38,5),accent,0,.015,-.66,Math.PI/2,0,0);
     block(root,.16,.045,.12,trim,0,.015,-.02);
+  } else if (index === 0) {
+    // Distinct compact sidearm: slide, frame, barrel, sights and angled grip.
+    block(root,.19,.145,.43,dark,0,.015,-.015);
+    block(root,.155,.075,.42,metal,0,.105,-.045);
+    piece(root,new THREE.CylinderGeometry(.035,.035,.23,8),dark,0,.11,-.31,Math.PI/2,0,0);
+    block(root,.055,.035,.17,trim,0,.145,-.12);
+    block(root,.075,.045,.055,trim,0,.16,-.22);
+    block(root,.125,.23,.16,polymer,0,-.145,.105,-.2);
+    block(root,.105,.18,.11,dark,0,-.285,.12,-.2);
+    block(root,.055,.055,.09,accent,0,.105,.115);
+    block(root,.13,.025,.13,trim,0,-.045,.02);
   } else {
     const len = [.44,.78,.9,1.18][index];
-    block(root,index===0?.17:.2,.16,len,dark,0,0,0);
-    block(root,index===0?.13:.15,.055,len*.94,metal,0,.105,-.015);
+    block(root,.2,.16,len,dark,0,0,0);
+    block(root,.15,.055,len*.94,metal,0,.105,-.015);
     block(root,.12,.19,.15,polymer,0,-.145,len*.18,-.12);
     block(root,.085,.085,.12,trim,0,.015,-len*.56);
     block(root,.075,.045,.1,accent,0,.09,len*.12);
@@ -175,14 +186,26 @@ for (let i=0;i<5;i++) { const model=makeWeapon(i); gear.add(model); weaponModels
 const arms = new THREE.Group(); gear.add(arms);
 block(arms,.14,.17,.43,sleeve,-.22,-.19,.2,0,0,-.32);
 block(arms,.14,.17,.43,sleeve,.2,-.21,.25,0,0,.3);
-block(arms,.13,.11,.15,glove,-.16,-.1,-.015);
-block(arms,.13,.11,.15,glove,.15,-.11,.025);
-let selectedGear=2, wheelOpen=false, equipTime=0, walkPhase=0;
+// Palms sit over the pistol grip and support the front of longer props.
+block(arms,.14,.105,.16,glove,.015,-.16,.145,0,0,-.08);
+block(arms,.13,.105,.16,glove,-.105,-.145,-.16,0,0,.12);
+// Third-person props are parented to the right hand, so they follow the arm while running/crouching.
+const carriedWeapons = [];
+for (let i=0;i<5;i++) {
+  const held = makeWeapon(i);
+  held.position.set(0,-.61,.12);
+  held.rotation.y = Math.PI;
+  held.scale.setScalar(.72);
+  player.userData.arms[1].add(held);
+  carriedWeapons.push(held);
+}
+let selectedGear=0, wheelOpen=false, equipTime=0, walkPhase=0;
 let yaw=0, pitch=-.12, locked=false, inCar=false, velocity=0, carYaw=0;
 let crouched=false, verticalVelocity=0, onGround=true, jumpBlend=0;
 const wheel=document.getElementById('weapon-wheel');
 function updateGear() {
   weaponModels.forEach((m,i)=>m.visible=i===selectedGear);
+  carriedWeapons.forEach((m,i)=>m.visible=i===selectedGear);
   document.getElementById('gear-name').textContent=gearNames[selectedGear];
   document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.classList.toggle('selected',i===selectedGear));
   gear.visible=!inCar; equipTime=.42;
