@@ -239,6 +239,10 @@ function makeWeapon(index) {
       block(root,.13,.1,.1,polymer,0,-.18,.08);
     }
   }
+  // Visible support palm under long guns, paired with the character's forward left arm.
+  if(index===1 || index===2 || index===3) {
+    block(root,.14,.12,.18,glove,.13,-.09,-.18,.18,0,-.12);
+  }
   block(root,.025,.1,.22,trim,.105,.015,-.03);
   return root;
 }
@@ -420,9 +424,9 @@ function animate() {
   player.userData.legs[1].rotation.x = crouched ? -.85 : -swing * legSwing - jumpBlend * .5;
   // Keep both forearms raised in a two-handed carry pose.
   player.userData.arms[0].rotation.x = crouched ? -.92 : -.82 - swing * .06 - jumpBlend * .18;
-  player.userData.arms[0].rotation.z = .48;
+  player.userData.arms[0].rotation.z = .72;
   player.userData.arms[1].rotation.x = crouched ? -.92 : -.82 + swing * .045 - jumpBlend * .18;
-  player.userData.arms[1].rotation.z = -.12;
+  player.userData.arms[1].rotation.z = -.16;
   player.userData.torso.position.y = crouched ? 1.05 : 1.28;
   player.userData.head.position.y = crouched ? 1.58 : 1.92;
   player.userData.legs[0].position.y = crouched ? .72 : .88;
