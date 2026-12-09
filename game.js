@@ -513,7 +513,7 @@ function animate() {
     cop.userData.arms[1].rotation.x=-.12;
   }
   contactDamageTimer=Math.max(0,contactDamageTimer-dt);
-  if(wantedLevel>0 && contactDamageTimer===0 && cops.some(cop=>cop.visible && cop.position.distanceTo(player.position)<2.25)) {
+  if(!inCar && wantedLevel>0 && contactDamageTimer===0 && cops.some(cop=>cop.visible && cop.position.distanceTo(player.position)<2.25)) {
     const damage=8, absorbed=Math.min(playerArmor,damage);
     playerArmor-=absorbed; playerHealth=Math.max(0,playerHealth-(damage-absorbed)); contactDamageTimer=1.1;
     if(playerHealth<=0) {
