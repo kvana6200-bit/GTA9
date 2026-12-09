@@ -122,30 +122,53 @@ function box(w, h, d, material, x, y, z, parent = scene) {
   parent.add(mesh);
   return mesh;
 }
+// Shared low-poly character geometry keeps the improved models lightweight.
+const personGeo = {
+  torso: new THREE.CylinderGeometry(.34,.39,.9,8,1),
+  head: new THREE.SphereGeometry(.245,10,8),
+  hair: new THREE.SphereGeometry(.252,10,6,0,Math.PI*2,0,Math.PI*.52),
+  ear: new THREE.SphereGeometry(.075,7,5),
+  eye: new THREE.SphereGeometry(.035,7,5),
+  iris: new THREE.SphereGeometry(.018,6,4),
+  nose: new THREE.ConeGeometry(.045,.11,5),
+  limb: new THREE.CylinderGeometry(.105,.14,.72,7),
+  leg: new THREE.CylinderGeometry(.115,.15,.82,7),
+  hand: new THREE.SphereGeometry(.105,7,5)
+};
+function personMesh(parent,geometry,material,x,y,z,scaleX=1,scaleY=1,scaleZ=1) {
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.position.set(x,y,z); mesh.scale.set(scaleX,scaleY,scaleZ); parent.add(mesh); return mesh;
+}
 function makePerson(x, z, color = 0x2d7777) {
   const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
   g.userData.actorRoot = g; g.userData.health = 100; g.userData.spawn = new THREE.Vector3(x,0,z); g.userData.respawnAt = 0;
-  const shirt = mat(color), torso = new THREE.Group(); torso.position.y=1.28; g.add(torso);
-  box(.68,.9,.38,shirt,0,0,0,torso);
-  const head = new THREE.Group(); head.position.set(0,1.92,0); g.add(head);
-  box(.4,.43,.4,mats.skin,0,0,0,head);
-  // Hair, ears and a readable face on the character's forward (+Z) side.
-  const hair = mat(0x26343b), eyeWhite = mat(0xf0eee4), iris = mat(0x263b45), faceDark = mat(0x342c2b);
-  box(.42,.13,.42,hair,0,.22,0,head);
-  box(.105,.105,.07,mats.skin,-.215,-.015,0,head);
-  box(.105,.105,.07,mats.skin,.215,-.015,0,head);
-  box(.078,.06,.025,eyeWhite,-.09,.055,.207,head);
-  box(.078,.06,.025,eyeWhite,.09,.055,.207,head);
-  box(.032,.045,.018,iris,-.09,.052,.228,head);
-  box(.032,.045,.018,iris,.09,.052,.228,head);
-  box(.09,.025,.035,hair,-.09,.105,.205,head);
-  box(.09,.025,.035,hair,.09,.105,.205,head);
-  box(.055,.075,.07,mats.skin,0,-.015,.235,head);
-  box(.105,.022,.025,faceDark,0,-.125,.214,head);
-  const limb=(x,y,w,h,d,m)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);box(w,h,d,m,0,-h/2,0,p);return p;};
-  const leftLeg=limb(-.19,.88,.22,.82,.24,mats.pants), rightLeg=limb(.19,.88,.22,.82,.24,mats.pants);
-  const leftArm=limb(-.43,1.62,.2,.72,.22,shirt), rightArm=limb(.43,1.62,.2,.72,.22,shirt);
-  box(.2,.2,.24,mats.skin,0,-.72,0,leftArm); box(.2,.2,.24,mats.skin,0,-.72,0,rightArm);
+  const shirt=mat(color), pants=mat(0x303b4b), shoes=mat(0x20272a), hair=mat(0x26343b);
+  const torso=new THREE.Group(); torso.position.y=1.28; g.add(torso);
+  personMesh(torso,personGeo.torso,shirt,0,0,0,1,1,1);
+  // Collar, pockets, seams and belt give the outfit readable layered detail.
+  box(.24,.09,.38,mat(0xc5d0ca),0,.385,.015,torso);
+  box(.19,.22,.035,mat(0x263c43),-.19,.06,.205,torso);
+  box(.19,.22,.035,mat(0x263c43),.19,.06,.205,torso);
+  box(.78,.09,.41,mat(0x252d32),0,-.34,0,torso);
+  box(.12,.1,.035,mat(0xb9a36a),0,-.34,.22,torso);
+  const head=new THREE.Group(); head.position.set(0,1.94,0); g.add(head);
+  personMesh(head,personGeo.head,mats.skin,0,0,0,1,.98,.92);
+  personMesh(head,personGeo.hair,hair,0,.105,-.005,1,1,.98);
+  personMesh(head,personGeo.ear,mats.skin,-.235,-.015,0);
+  personMesh(head,personGeo.ear,mats.skin,.235,-.015,0);
+  const eyeWhite=mat(0xf0eee4), iris=mat(0x263b45), faceDark=mat(0x342c2b);
+  personMesh(head,personGeo.eye,eyeWhite,-.09,.035,.205,1,1,.55);
+  personMesh(head,personGeo.eye,eyeWhite,.09,.035,.205,1,1,.55);
+  personMesh(head,personGeo.iris,iris,-.09,.035,.229);
+  personMesh(head,personGeo.iris,iris,.09,.035,.229);
+  personMesh(head,personGeo.nose,mats.skin,0,-.035,.225,1,1,1);
+  box(.13,.025,.025,faceDark,0,-.135,.207,head);
+  const limb=(x,y,geometry,material)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);personMesh(p,geometry,material,0,-.36,0);return p;};
+  const leftLeg=limb(-.19,.88,personGeo.leg,pants), rightLeg=limb(.19,.88,personGeo.leg,pants);
+  box(.24,.16,.38,shoes,0,-.76,.075,leftLeg); box(.24,.16,.38,shoes,0,-.76,.075,rightLeg);
+  const leftArm=limb(-.43,1.62,personGeo.limb,shirt), rightArm=limb(.43,1.62,personGeo.limb,shirt);
+  personMesh(leftArm,personGeo.hand,mats.skin,0,-.72,.015);
+  personMesh(rightArm,personGeo.hand,mats.skin,0,-.72,.015);
   Object.assign(g.userData,{legs:[leftLeg,rightLeg],arms:[leftArm,rightArm],torso,head}); return g;
 }
 const player = makePerson(0, 4, 0x287f82);
@@ -581,23 +604,24 @@ function animate() {
   cameraFocus.copy(target.position);
   cameraFocus.y += inCar ? 1.2 : (crouched ? 1.05 : 1.55);
   const shoulderActive = shoulderMode || aiming;
-  // GTA-style right-shoulder camera: RMB moves it higher, closer and farther to the right.
-  const distance = inCar ? 8 : aiming ? 3.05 : shoulderMode ? 3.45 : 6;
-  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : shoulderActive ? (aiming ? 3.05 : 2.65) : 2.4, -Math.cos(camYaw) * distance);
+  // Right-shoulder view: camera sits beside and just above the player's right shoulder.
+  const distance = inCar ? 8 : aiming ? 3.25 : shoulderMode ? 4.05 : 6;
+  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : shoulderActive ? (aiming ? 1.02 : 1.12) : 2.4, -Math.cos(camYaw) * distance);
   desiredCamera.add(cameraFocus);
   if(shoulderActive && !inCar) {
-    // Place the camera clearly over the character's RIGHT shoulder, not behind the spine.
-    const shoulderOffset = aiming ? 1.65 : 1.35;
+    const shoulderOffset = aiming ? 1.02 : 1.08;
     desiredCamera.x += Math.cos(camYaw) * shoulderOffset;
     desiredCamera.z -= Math.sin(camYaw) * shoulderOffset;
   }
-  desiredCamera.y += pitch * (inCar ? 3 : shoulderActive ? 1.9 : 5);
+  desiredCamera.y += pitch * (inCar ? 3 : shoulderActive ? 1.35 : 5);
   camera.position.lerp(desiredCamera, 1 - Math.pow(.001, dt));
   cameraLookTarget.copy(cameraFocus);
   if(shoulderActive && !inCar) {
-    cameraLookTarget.y += aiming ? .05 : .12;
-    cameraLookTarget.x += Math.cos(camYaw) * (aiming ? .18 : .35);
-    cameraLookTarget.z -= Math.sin(camYaw) * (aiming ? .18 : .35);
+    const forwardX=Math.sin(camYaw), forwardZ=Math.cos(camYaw);
+    const lookAhead=aiming ? 11 : 8;
+    cameraLookTarget.x += forwardX * lookAhead;
+    cameraLookTarget.z += forwardZ * lookAhead;
+    cameraLookTarget.y += aiming ? .95 : .85;
   }
   camera.lookAt(cameraLookTarget);
   camera.fov = aiming ? 56 : 68; camera.updateProjectionMatrix();
