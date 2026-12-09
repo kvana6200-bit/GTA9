@@ -293,7 +293,12 @@ function animate() {
   player.userData.legs[1].rotation.x = crouched ? -.85 : -swing * legSwing - jumpBlend * .5;
   player.userData.arms[0].rotation.x = crouched ? -.55 : -swing * .32 - jumpBlend * .4;
   player.userData.arms[1].rotation.x = crouched ? -.55 : swing * .32 - jumpBlend * .4;
-  player.position.y += ((crouched ? -.28 : 0) - player.position.y) * Math.min(1, dt * 12);
+  player.userData.torso.position.y = crouched ? 1.05 : 1.28;
+  player.userData.head.position.y = crouched ? 1.58 : 1.92;
+  player.userData.legs[0].position.y = crouched ? .72 : .88;
+  player.userData.legs[1].position.y = crouched ? .72 : .88;
+  player.userData.arms[0].position.y = crouched ? 1.28 : 1.62;
+  player.userData.arms[1].position.y = crouched ? 1.28 : 1.62;
   if (!inCar && !onGround) { verticalVelocity -= 18 * dt; player.position.y += verticalVelocity * dt; if (player.position.y <= 0) { player.position.y = 0; verticalVelocity = 0; onGround = true; } }
   jumpBlend = THREE.MathUtils.clamp(Math.abs(verticalVelocity) / 7.2, 0, 1);
   if (equipTime > 0) equipTime = Math.max(0, equipTime - dt);
