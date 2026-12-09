@@ -97,6 +97,22 @@ for (let x = -216; x <= 216; x += 48) {
 roads.finish(); sidewalks.finish(); laneMarks.finish(); windows.finish();
 trunks.finish(); crowns.finish(); roofs.finish();
 buildingBatches.forEach(b => b.finish());
+const stores=[];
+function makeStore(x,z) {
+  const group=new THREE.Group(); group.position.set(x,0,z); scene.add(group);
+  const wall=mat(0x46575a), glassStore=mat(0x75aeb2), signMat=new THREE.MeshBasicMaterial({color:0xffffff});
+  box(11,5.4,8,wall,0,2.7,0,group);
+  box(8.8,2.6,.16,glassStore,0,1.65,4.08,group);
+  box(11.2,.7,.22,mat(0x172b32),0,4.9,4.12,group);
+  const signCanvas=document.createElement('canvas'); signCanvas.width=512; signCanvas.height=128;
+  const c=signCanvas.getContext('2d'); c.fillStyle='#10252b'; c.fillRect(0,0,512,128);
+  c.fillStyle='#8cf0d0'; c.font='bold 76px Arial'; c.textAlign='center'; c.fillText('24/7',256,88);
+  const texture=new THREE.CanvasTexture(signCanvas); texture.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.8),new THREE.MeshBasicMaterial({map:texture,transparent:false}));
+  sign.position.set(0,4.9,4.25); group.add(sign);
+  stores.push(group);
+}
+makeStore(24,24); makeStore(-24,24); makeStore(24,-24); makeStore(-24,-24);
 
 function box(w, h, d, material, x, y, z, parent = scene) {
   const mesh = new THREE.Mesh(unitBox, material);
@@ -107,6 +123,7 @@ function box(w, h, d, material, x, y, z, parent = scene) {
 }
 function makePerson(x, z, color = 0x2d7777) {
   const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  g.userData.actorRoot = g; g.userData.health = 100; g.userData.spawn = new THREE.Vector3(x,0,z); g.userData.respawnAt = 0;
   const shirt = mat(color), torso = new THREE.Group(); torso.position.y=1.28; g.add(torso);
   box(.68,.9,.38,shirt,0,0,0,torso);
   const head = new THREE.Group(); head.position.set(0,1.92,0); g.add(head);
@@ -133,9 +150,8 @@ function makePerson(x, z, color = 0x2d7777) {
 const player = makePerson(0, 4, 0x287f82);
 player.rotation.y = Math.PI;
 
-// Lightweight foot-patrol NPC police. They patrol road loops and move toward the player
-// when the wanted indicator is active; no combat or damage simulation is used.
-const cops = [];
+// Police and civilian NPC actors use simple arcade health; no graphic effects.
+const cops = [], civilians = [], actors = [];
 function addCop(x,z,route) {
   const cop=makePerson(x,z,0x172b43);
   cop.userData.route=route.map(p=>new THREE.Vector3(p[0],0,p[1]));
@@ -150,12 +166,22 @@ function addCop(x,z,route) {
   box(.7,.12,.4,uniformDark,0,-.32,0,cop.userData.torso);
   box(.08,.1,.04,uniformBadge,.27,-.32,.21,cop.userData.torso);
   cop.userData.isCop=true;
-  cops.push(cop);
+  cops.push(cop); actors.push(cop);
 }
 addCop(22,2,[[22,2],[22,22],[2,22],[2,2]]);
 addCop(-22,-2,[[-22,-2],[-22,-22],[-2,-22],[-2,-2]]);
 addCop(2,26,[[2,26],[26,26],[26,2],[2,2]]);
 addCop(-26,-26,[[-26,-26],[-26,-2],[-2,-2],[-2,-26]]);
+// Pedestrians wander around the city blocks and move away when the player is wanted.
+for(let i=0;i<12;i++) {
+  const x=(Math.floor(Math.random()*7)-3)*48 + (Math.random()-.5)*18;
+  const z=(Math.floor(Math.random()*7)-3)*48 + (Math.random()-.5)*18;
+  const person=makePerson(x,z,[0x8c6652,0x476d8a,0x927c42,0x6d557f,0x47715d][i%5]);
+  person.userData.isCivilian=true;
+  person.userData.walkDir=new THREE.Vector3(Math.random()-.5,0,Math.random()-.5).normalize();
+  person.userData.walkTimer=2+Math.random()*5;
+  civilians.push(person); actors.push(person);
+}
 let wantedLevel=0, wantedDecay=0;
 
 // Reusable short-lived visual tracer; it is an arcade effect only.
@@ -168,12 +194,27 @@ tracer.renderOrder=10;
 scene.add(tracer);
 let tracerLife=0, shotCooldown=0;
 const shotStart=new THREE.Vector3(), shotDirection=new THREE.Vector3(), shotEnd=new THREE.Vector3();
+const actorRaycaster = new THREE.Raycaster();
 function fireVisualTracer() {
   if(!locked || wheelOpen || inCar || shotCooldown>0) return;
   camera.getWorldPosition(shotStart);
   camera.getWorldDirection(shotDirection);
   shotStart.addScaledVector(shotDirection,.65);
   shotEnd.copy(shotStart).addScaledVector(shotDirection,72);
+  actorRaycaster.set(shotStart,shotDirection);
+  const hits=actorRaycaster.intersectObjects(actors.filter(a=>a.visible),true);
+  if(hits.length && hits[0].distance<=72) {
+    let actor=hits[0].object;
+    while(actor && !actor.userData.actorRoot) actor=actor.parent;
+    if(actor && actor.userData.actorRoot) {
+      actor.userData.health=Math.max(0,actor.userData.health-50);
+      if(actor.userData.health===0) {
+        actor.visible=false;
+        actor.userData.respawnAt=clock.elapsedTime+12;
+        toast(actor.userData.isCop?'ПАТРУЛЬ ВЫВЕДЕН ИЗ ИГРЫ':'ЖИТЕЛЬ ПОКИНУЛ УЛИЦУ');
+      } else toast('ПОПАДАНИЕ');
+    }
+  }
   tracer.geometry.setFromPoints([shotStart,shotEnd]);
   tracer.visible=true;
   tracerLife=.075;
@@ -267,7 +308,7 @@ for (let i=0;i<5;i++) {
   carriedWeapons.push(held);
 }
 let selectedGear=0, wheelOpen=false, equipTime=0, walkPhase=0;
-let yaw=0, pitch=-.12, locked=false, inCar=false, velocity=0, carYaw=0;
+let yaw=0, pitch=-.12, locked=false, inCar=false, velocity=0, carYaw=0, shoulderMode=false;
 let crouched=false, verticalVelocity=0, onGround=true, jumpBlend=0;
 const wheel=document.getElementById('weapon-wheel');
 function updateGear() {
@@ -307,6 +348,7 @@ const keys = Object.create(null);
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) toggleCar();
+  if (e.code === 'KeyV' && !e.repeat) { shoulderMode=!shoulderMode; toast(shoulderMode?'КАМЕРА ОТ ПЛЕЧА':'КАМЕРА СЗАДИ'); document.getElementById('crosshair').classList.toggle('aiming',shoulderMode); }
   if (e.code === 'KeyQ' && !e.repeat) setWheel(true);
   if (e.code === 'Digit1') chooseGear(0);
   if (e.code === 'Digit2') chooseGear(1);
@@ -372,7 +414,9 @@ function updateMap() {
     ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(160, p); ctx.stroke();
   }
   const pos = inCar ? car.position : player.position;
+  for(const person of civilians) { if(person.visible) { ctx.fillStyle='#f0c36b'; ctx.beginPath(); ctx.arc(80+(person.position.x-pos.x)*.9,80+(person.position.z-pos.z)*.9,1.8,0,Math.PI*2); ctx.fill(); } }
   for(const cop of cops) {
+    if(!cop.visible) continue;
     ctx.fillStyle='#73a9ff';
     ctx.beginPath(); ctx.arc(80+(cop.position.x-pos.x)*.9,80+(cop.position.z-pos.z)*.9,2.7,0,Math.PI*2); ctx.fill();
   }
@@ -395,7 +439,28 @@ function animate() {
   shotCooldown=Math.max(0,shotCooldown-dt);
   if(tracerLife>0) { tracerLife=Math.max(0,tracerLife-dt); if(tracerLife===0) tracer.visible=false; }
   if(wantedLevel>0) { wantedDecay+=dt; if(wantedDecay>28) { wantedLevel=0; wantedDecay=0; toast('РОЗЫСК СНЯТ'); } }
+  for(const actor of actors) {
+    if(!actor.visible && actor.userData.respawnAt && clock.elapsedTime>=actor.userData.respawnAt) {
+      actor.visible=true; actor.userData.health=100; actor.position.copy(actor.userData.spawn); actor.userData.respawnAt=0;
+    }
+  }
+  for(const person of civilians) {
+    if(!person.visible) continue;
+    const away=person.userData.walkDir;
+    if(wantedLevel>0 && person.position.distanceTo(player.position)<24) {
+      away.subVectors(person.position,player.position); away.y=0; if(away.lengthSq()>.01) away.normalize();
+    } else {
+      person.userData.walkTimer-=dt;
+      if(person.userData.walkTimer<=0) { away.set(Math.random()-.5,0,Math.random()-.5).normalize(); person.userData.walkTimer=2+Math.random()*5; }
+    }
+    person.position.addScaledVector(away,(wantedLevel>0?2.8:0.75)*dt);
+    if(away.lengthSq()>.01) person.rotation.y=Math.atan2(away.x,away.z);
+    const step=clock.elapsedTime*5+person.id;
+    person.userData.legs[0].rotation.x=Math.sin(step)*.18;
+    person.userData.legs[1].rotation.x=-Math.sin(step)*.18;
+  }
   for(const cop of cops) {
+    if(!cop.visible) continue;
     const route=cop.userData.route;
     const toPlayer=cop.userData.toPlayer.subVectors(player.position,cop.position); toPlayer.y=0;
     let direction, speed;
@@ -474,12 +539,18 @@ function animate() {
   const camYaw = inCar ? carYaw : yaw;
   cameraFocus.copy(target.position);
   cameraFocus.y += inCar ? 1.2 : (crouched ? 1.05 : 1.55);
-  const distance = inCar ? 8 : 6;
-  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : 2.4, -Math.cos(camYaw) * distance);
+  const distance = inCar ? 8 : shoulderMode ? 3.65 : 6;
+  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : shoulderMode ? 1.75 : 2.4, -Math.cos(camYaw) * distance);
   desiredCamera.add(cameraFocus);
-  desiredCamera.y += pitch * (inCar ? 3 : 5);
+  if(shoulderMode && !inCar) {
+    desiredCamera.x += Math.cos(camYaw)*.88;
+    desiredCamera.z -= Math.sin(camYaw)*.88;
+  }
+  desiredCamera.y += pitch * (inCar ? 3 : shoulderMode ? 2.6 : 5);
   camera.position.lerp(desiredCamera, 1 - Math.pow(.001, dt));
-  camera.lookAt(cameraFocus);
+  const lookTarget=cameraFocus.clone();
+  if(shoulderMode && !inCar) { lookTarget.x += Math.cos(camYaw)*.45; lookTarget.z -= Math.sin(camYaw)*.45; }
+  camera.lookAt(lookTarget);
   if (wheelOpen) camera.position.y += 0;
 
   mapTimer += dt;
