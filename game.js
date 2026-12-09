@@ -3,7 +3,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 // GTA9 low-end preset: low pixel ratio, no shadows, batched static city geometry.
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc4cf);
-scene.fog = new THREE.Fog(0x9bc4cf, 75, 245);
+scene.fog = new THREE.Fog(0x9bc4cf, 130, 420);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power', stencil: false, depth: true });
 renderer.setPixelRatio(0.85);
@@ -19,7 +19,7 @@ const sun = new THREE.DirectionalLight(0xffedcf, 1.35);
 sun.position.set(-80, 120, 60);
 scene.add(sun);
 
-const mat = (color) => new THREE.MeshLambertMaterial({ color });
+const mat = (color) => new THREE.MeshLambertMaterial({ color, transparent: false, opacity: 1, depthWrite: true, depthTest: true, side: THREE.DoubleSide });
 const mats = {
   road: mat(0x30383b), side: mat(0x858b85), grass: mat(0x657d58),
   yellow: mat(0xd7b34d), glass: mat(0x31535b), dark: mat(0x20292c),
@@ -59,6 +59,12 @@ const trunks = makeBatch(unitBox, mat(0x604a31), 300);
 const crowns = makeBatch(new THREE.IcosahedronGeometry(1, 0), mat(0x47724d), 300);
 const buildingColors = [0xb8aa91, 0x9babb0, 0xc0bcae, 0x8c9b9b, 0xb7a18f];
 const buildingBatches = buildingColors.map(c => makeBatch(unitBox, mat(c), 100));
+for (const batch of buildingBatches) {
+  batch.material.transparent = false;
+  batch.material.opacity = 1;
+  batch.material.depthWrite = true;
+  batch.material.depthTest = true;
+}
 const roofs = makeBatch(unitBox, mats.dark, 100);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mats.grass);
