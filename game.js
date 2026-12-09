@@ -106,19 +106,16 @@ function box(w, h, d, material, x, y, z, parent = scene) {
   return mesh;
 }
 function makePerson(x, z, color = 0x2d7777) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  scene.add(g);
-  const shirt = mat(color);
-  box(.65, .9, .36, shirt, 0, 1.25, 0, g);
-  box(.4, .42, .4, mats.skin, 0, 1.95, 0, g);
-  const leftLeg = box(.2, .8, .22, mats.pants, -.19, .42, 0, g);
-  const rightLeg = box(.2, .8, .22, mats.pants, .19, .42, 0, g);
-  const leftArm = box(.18, .75, .2, shirt, -.43, 1.25, 0, g);
-  const rightArm = box(.18, .75, .2, shirt, .43, 1.25, 0, g);
-  g.userData.legs = [leftLeg, rightLeg];
-  g.userData.arms = [leftArm, rightArm];
-  return g;
+  const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  const shirt = mat(color), torso = new THREE.Group(); torso.position.y=1.28; g.add(torso);
+  box(.68,.9,.38,shirt,0,0,0,torso);
+  const head = new THREE.Group(); head.position.set(0,1.92,0); g.add(head);
+  box(.4,.43,.4,mats.skin,0,0,0,head); box(.42,.13,.42,mat(0x26343b),0,.22,0,head);
+  const limb=(x,y,w,h,d,m)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);box(w,h,d,m,0,-h/2,0,p);return p;};
+  const leftLeg=limb(-.19,.88,.22,.82,.24,mats.pants), rightLeg=limb(.19,.88,.22,.82,.24,mats.pants);
+  const leftArm=limb(-.43,1.62,.2,.72,.22,shirt), rightArm=limb(.43,1.62,.2,.72,.22,shirt);
+  box(.2,.2,.24,mats.skin,0,-.72,0,leftArm); box(.2,.2,.24,mats.skin,0,-.72,0,rightArm);
+  g.userData={legs:[leftLeg,rightLeg],arms:[leftArm,rightArm],torso,head}; return g;
 }
 const player = makePerson(0, 4, 0x287f82);
 player.rotation.y = Math.PI;
