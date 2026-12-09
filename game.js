@@ -221,7 +221,20 @@ function fireVisualTracer() {
   shotCooldown=.18;
   if(wantedLevel===0) { wantedLevel=1; wantedDecay=0; toast('ПОЛИЦИЯ ПОЛУЧИЛА СИГНАЛ'); }
 }
-renderer.domElement.addEventListener('mousedown',e=>{if(e.button===0) fireVisualTracer();});
+renderer.domElement.addEventListener('mousedown',e=>{
+  if(e.button===2 && !inCar && !wheelOpen) {
+    e.preventDefault(); aiming=true;
+    document.getElementById('crosshair').classList.add('aiming');
+  }
+  if(e.button===0) fireVisualTracer();
+});
+addEventListener('mouseup',e=>{
+  if(e.button===2) {
+    aiming=false;
+    document.getElementById('crosshair').classList.toggle('aiming',shoulderMode);
+  }
+});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 
 // Five distinct original low-poly game props with camera-attached hands.
 const gearNames = ['ПИСТОЛЕТ','ДРОБОВИК','АВТОМАТ','ВИНТОВКА','КЛИНОК'];
@@ -308,7 +321,7 @@ for (let i=0;i<5;i++) {
   carriedWeapons.push(held);
 }
 let selectedGear=0, wheelOpen=false, equipTime=0, walkPhase=0;
-let yaw=0, pitch=-.12, locked=false, inCar=false, velocity=0, carYaw=0, shoulderMode=false;
+let yaw=0, pitch=-.12, locked=false, inCar=false, velocity=0, carYaw=0, shoulderMode=false, aiming=false;
 let crouched=false, verticalVelocity=0, onGround=true, jumpBlend=0;
 const wheel=document.getElementById('weapon-wheel');
 function updateGear() {
@@ -348,7 +361,7 @@ const keys = Object.create(null);
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) toggleCar();
-  if (e.code === 'KeyV' && !e.repeat) { shoulderMode=!shoulderMode; toast(shoulderMode?'КАМЕРА ОТ ПЛЕЧА':'КАМЕРА СЗАДИ'); document.getElementById('crosshair').classList.toggle('aiming',shoulderMode); }
+  if (e.code === 'KeyV' && !e.repeat) { shoulderMode=!shoulderMode; toast(shoulderMode?'КАМЕРА ОТ ПЛЕЧА':'КАМЕРА СЗАДИ'); document.getElementById('crosshair').classList.toggle('aiming',shoulderMode||aiming); }
   if (e.code === 'KeyQ' && !e.repeat) setWheel(true);
   if (e.code === 'Digit1') chooseGear(0);
   if (e.code === 'Digit2') chooseGear(1);
@@ -491,10 +504,10 @@ function animate() {
   player.userData.legs[0].rotation.x = crouched ? -.85 : swing * legSwing - jumpBlend * .5;
   player.userData.legs[1].rotation.x = crouched ? -.85 : -swing * legSwing - jumpBlend * .5;
   // Keep both forearms raised in a two-handed carry pose.
-  player.userData.arms[0].rotation.x = crouched ? -.92 : -.82 - swing * .06 - jumpBlend * .18;
-  player.userData.arms[0].rotation.z = .72;
-  player.userData.arms[1].rotation.x = crouched ? -.92 : -.82 + swing * .045 - jumpBlend * .18;
-  player.userData.arms[1].rotation.z = -.16;
+  player.userData.arms[0].rotation.x = aiming ? -1.28 : crouched ? -.92 : -.82 - swing * .06 - jumpBlend * .18;
+  player.userData.arms[0].rotation.z = aiming ? .28 : .72;
+  player.userData.arms[1].rotation.x = aiming ? -1.28 : crouched ? -.92 : -.82 + swing * .045 - jumpBlend * .18;
+  player.userData.arms[1].rotation.z = aiming ? -.08 : -.16;
   player.userData.torso.position.y = crouched ? 1.05 : 1.28;
   player.userData.head.position.y = crouched ? 1.58 : 1.92;
   player.userData.legs[0].position.y = crouched ? .72 : .88;
@@ -508,11 +521,11 @@ function animate() {
   const equipDip = equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .24 : 0;
   const bob = movingKeys && !inCar ? Math.sin(walkPhase * 2) * (running ? .038 : crouched ? .007 : .016) : Math.sin(clock.elapsedTime * 1.5) * .005;
   const crouchDrop = crouched ? -.095 : 0;
-  gear.position.y = -.34 + bob + crouchDrop - equipDip - jumpBlend * .05;
-  gear.position.x = .39 + (running ? Math.sin(walkPhase) * .022 : 0);
-  gear.rotation.x = -.04 + (movingKeys && !inCar ? Math.sin(walkPhase) * (running ? .045 : .025) : 0) + jumpBlend * .08 + (crouched ? .08 : 0);
-  gear.rotation.y = -.12 + (running ? Math.cos(walkPhase) * .018 : 0);
-  gear.rotation.z = (running ? Math.sin(walkPhase) * .03 : 0) + (equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .16 : 0) + (crouched ? -.025 : 0);
+  gear.position.y = (aiming ? -.29 : -.34) + bob + crouchDrop - equipDip - jumpBlend * .05;
+  gear.position.x = (aiming ? .29 : .39) + (running ? Math.sin(walkPhase) * .022 : 0);
+  gear.rotation.x = (aiming ? -.015 : -.04) + (movingKeys && !inCar ? Math.sin(walkPhase) * (running ? .045 : .025) : 0) + jumpBlend * .08 + (crouched ? .08 : 0);
+  gear.rotation.y = aiming ? 0 : -.12 + (running ? Math.cos(walkPhase) * .018 : 0);
+  gear.rotation.z = (aiming ? -.015 : 0) + (running ? Math.sin(walkPhase) * .03 : 0) + (equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .16 : 0) + (crouched ? -.025 : 0);
   arms.rotation.x = crouched ? -.12 : running ? .045 : 0;
   arms.rotation.z = running ? Math.sin(walkPhase) * .025 : 0;
   gear.visible = !inCar;
@@ -534,24 +547,27 @@ function animate() {
     sideDir.set(moveDir.z, 0, -moveDir.x);
     player.position.addScaledVector(moveDir, f * speed * dt);
     player.position.addScaledVector(sideDir, s * speed * dt);
-    if (f || s) player.rotation.y = Math.atan2(moveDir.x * f + sideDir.x * s, moveDir.z * f + sideDir.z * s);
+    if (aiming) player.rotation.y = yaw;
+    else if (f || s) player.rotation.y = Math.atan2(moveDir.x * f + sideDir.x * s, moveDir.z * f + sideDir.z * s);
   }
 
   const camYaw = inCar ? carYaw : yaw;
   cameraFocus.copy(target.position);
   cameraFocus.y += inCar ? 1.2 : (crouched ? 1.05 : 1.55);
-  const distance = inCar ? 8 : shoulderMode ? 3.65 : 6;
-  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : shoulderMode ? 1.75 : 2.4, -Math.cos(camYaw) * distance);
+  const shoulderActive = shoulderMode || aiming;
+  const distance = inCar ? 8 : aiming ? 3.15 : shoulderMode ? 3.65 : 6;
+  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : shoulderActive ? 1.72 : 2.4, -Math.cos(camYaw) * distance);
   desiredCamera.add(cameraFocus);
-  if(shoulderMode && !inCar) {
-    desiredCamera.x += Math.cos(camYaw)*.88;
-    desiredCamera.z -= Math.sin(camYaw)*.88;
+  if(shoulderActive && !inCar) {
+    desiredCamera.x += Math.cos(camYaw)*(aiming?1.05:.88);
+    desiredCamera.z -= Math.sin(camYaw)*(aiming?1.05:.88);
   }
-  desiredCamera.y += pitch * (inCar ? 3 : shoulderMode ? 2.6 : 5);
+  desiredCamera.y += pitch * (inCar ? 3 : shoulderActive ? 2.6 : 5);
   camera.position.lerp(desiredCamera, 1 - Math.pow(.001, dt));
   cameraLookTarget.copy(cameraFocus);
-  if(shoulderMode && !inCar) { cameraLookTarget.x += Math.cos(camYaw)*.45; cameraLookTarget.z -= Math.sin(camYaw)*.45; }
+  if(shoulderActive && !inCar) { cameraLookTarget.x += Math.cos(camYaw)*.45; cameraLookTarget.z -= Math.sin(camYaw)*.45; }
   camera.lookAt(cameraLookTarget);
+  camera.fov = aiming ? 56 : 68; camera.updateProjectionMatrix();
   if (wheelOpen) camera.position.y += 0;
 
   mapTimer += dt;
