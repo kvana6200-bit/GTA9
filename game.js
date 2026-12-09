@@ -145,7 +145,7 @@ function makePerson(x, z, color = 0x2d7777) {
   const leftLeg=limb(-.19,.88,.22,.82,.24,mats.pants), rightLeg=limb(.19,.88,.22,.82,.24,mats.pants);
   const leftArm=limb(-.43,1.62,.2,.72,.22,shirt), rightArm=limb(.43,1.62,.2,.72,.22,shirt);
   box(.2,.2,.24,mats.skin,0,-.72,0,leftArm); box(.2,.2,.24,mats.skin,0,-.72,0,rightArm);
-  g.userData={legs:[leftLeg,rightLeg],arms:[leftArm,rightArm],torso,head}; return g;
+  Object.assign(g.userData,{legs:[leftLeg,rightLeg],arms:[leftArm,rightArm],torso,head}); return g;
 }
 const player = makePerson(0, 4, 0x287f82);
 player.rotation.y = Math.PI;
@@ -431,6 +431,7 @@ const moveDir = new THREE.Vector3();
 const sideDir = new THREE.Vector3();
 const cameraFocus = new THREE.Vector3();
 const desiredCamera = new THREE.Vector3();
+const cameraLookTarget = new THREE.Vector3();
 
 function animate() {
   requestAnimationFrame(animate);
@@ -548,9 +549,9 @@ function animate() {
   }
   desiredCamera.y += pitch * (inCar ? 3 : shoulderMode ? 2.6 : 5);
   camera.position.lerp(desiredCamera, 1 - Math.pow(.001, dt));
-  const lookTarget=cameraFocus.clone();
-  if(shoulderMode && !inCar) { lookTarget.x += Math.cos(camYaw)*.45; lookTarget.z -= Math.sin(camYaw)*.45; }
-  camera.lookAt(lookTarget);
+  cameraLookTarget.copy(cameraFocus);
+  if(shoulderMode && !inCar) { cameraLookTarget.x += Math.cos(camYaw)*.45; cameraLookTarget.z -= Math.sin(camYaw)*.45; }
+  camera.lookAt(cameraLookTarget);
   if (wheelOpen) camera.position.y += 0;
 
   mapTimer += dt;
