@@ -58,7 +58,7 @@ const windows = makeBatch(unitBox, mats.glass, 12000);
 const trunks = makeBatch(unitBox, mat(0x604a31), 300);
 const crowns = makeBatch(new THREE.IcosahedronGeometry(1, 0), mat(0x47724d), 300);
 const buildingColors = [0xb8aa91, 0x9babb0, 0xc0bcae, 0x8c9b9b, 0xb7a18f];
-const buildingBatches = buildingColors.map(c => makeBatch(unitBox, mat(c), 30));
+const buildingBatches = buildingColors.map(c => makeBatch(unitBox, mat(c), 100));
 const roofs = makeBatch(unitBox, mats.dark, 100);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), mats.grass);
