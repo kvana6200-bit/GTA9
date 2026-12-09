@@ -555,17 +555,23 @@ function animate() {
   cameraFocus.copy(target.position);
   cameraFocus.y += inCar ? 1.2 : (crouched ? 1.05 : 1.55);
   const shoulderActive = shoulderMode || aiming;
-  const distance = inCar ? 8 : aiming ? 3.15 : shoulderMode ? 3.65 : 6;
-  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : shoulderActive ? 1.72 : 2.4, -Math.cos(camYaw) * distance);
+  // GTA-style right-shoulder camera: RMB moves it higher, closer and farther to the right.
+  const distance = inCar ? 8 : aiming ? 2.85 : shoulderMode ? 3.65 : 6;
+  desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : aiming ? 2.28 : shoulderActive ? 1.9 : 2.4, -Math.cos(camYaw) * distance);
   desiredCamera.add(cameraFocus);
   if(shoulderActive && !inCar) {
-    desiredCamera.x += Math.cos(camYaw)*(aiming?1.05:.88);
-    desiredCamera.z -= Math.sin(camYaw)*(aiming?1.05:.88);
+    const shoulderOffset = aiming ? 1.22 : .92;
+    desiredCamera.x += Math.cos(camYaw) * shoulderOffset;
+    desiredCamera.z -= Math.sin(camYaw) * shoulderOffset;
   }
-  desiredCamera.y += pitch * (inCar ? 3 : shoulderActive ? 2.6 : 5);
+  desiredCamera.y += pitch * (inCar ? 3 : aiming ? 2.15 : shoulderActive ? 2.6 : 5);
   camera.position.lerp(desiredCamera, 1 - Math.pow(.001, dt));
   cameraLookTarget.copy(cameraFocus);
-  if(shoulderActive && !inCar) { cameraLookTarget.x += Math.cos(camYaw)*.45; cameraLookTarget.z -= Math.sin(camYaw)*.45; }
+  if(shoulderActive && !inCar) {
+    cameraLookTarget.y += aiming ? .12 : 0;
+    cameraLookTarget.x += Math.cos(camYaw) * (aiming ? .3 : .45);
+    cameraLookTarget.z -= Math.sin(camYaw) * (aiming ? .3 : .45);
+  }
   camera.lookAt(cameraLookTarget);
   camera.fov = aiming ? 56 : 68; camera.updateProjectionMatrix();
   if (wheelOpen) camera.position.y += 0;
