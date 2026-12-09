@@ -126,66 +126,80 @@ function makePerson(x, z, color = 0x2d7777) {
 const player = makePerson(0, 4, 0x287f82);
 player.rotation.y = Math.PI;
 
-// Original low-poly arcade equipment props (non-functional visual models).
-const gearNames = ['ПИСТОЛЕТ', 'ДРОБОВИК', 'АВТОМАТ', 'ВИНТОВКА', 'ДЛИННЫЙ КЛИНОК'];
-const gearColors = [0x9db0b5, 0x87989c, 0x6f858b, 0x9aa9ad, 0x65d9ce];
-const gear = new THREE.Group();
-camera.add(gear);
-gear.position.set(.42, -.34, -.72);
-gear.rotation.set(-.04, -.12, -.04);
-const gearDark = mat(0x26343b), gearMetal = mat(0x87999e), gearAccent = mat(0x65d9ce);
-function propBox(w,h,d,m,x,y,z){ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); gear.add(o); return o; }
-const propParts = [];
-// Five distinct, deliberately simplified game silhouettes. No moving mechanisms or real-world specifications.
-const base = propBox(.15,.14,.5,gearDark,0,0,0); propParts.push(base);
-const top = propBox(.11,.055,.32,gearMetal,0,.1,-.04); propParts.push(top);
-const grip = propBox(.12,.22,.14,gearDark,0,-.16,.13); propParts.push(grip);
-const muzzle = propBox(.09,.09,.16,gearMetal,0,.015,-.31); propParts.push(muzzle);
-const accent = propBox(.07,.07,.07,gearAccent,0,.02,.08); propParts.push(accent);
-const blade = propBox(.055,.055,.62,gearMetal,0,.015,-.12); propParts.push(blade);
-const gearBarrel = new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.34,8), gearMetal); gearBarrel.rotation.x=Math.PI/2; gearBarrel.position.set(0,.015,-.39); gear.add(gearBarrel);
-const gearMagazine = propBox(.11,.25,.16,gearDark,0,-.19,-.02);
-const gearStock = propBox(.16,.12,.25,mat(0x34464b),0,-.015,.34);
-const gearScope = new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.22,8),gearDark); gearScope.rotation.x=Math.PI/2; gearScope.position.set(0,.15,-.04); gear.add(gearScope);
-const gearBladeTip = new THREE.Mesh(new THREE.ConeGeometry(.075,.3,4),gearMetal); gearBladeTip.rotation.x=-Math.PI/2; gearBladeTip.position.set(0,.015,-.57); gear.add(gearBladeTip);
-const sleeveL = propBox(.14,.16,.42,mat(0x287f82),-.22,-.18,.18); sleeveL.rotation.z=-.35;
-const sleeveR = propBox(.14,.16,.42,mat(0x287f82),.2,-.2,.22); sleeveR.rotation.z=.3;
-const handL = propBox(.13,.11,.14,mats.skin,-.17,-.09,-.02);
-const handR = propBox(.13,.11,.14,mats.skin,.15,-.1,.02);
-let selectedGear = 2, wheelOpen = false, equipTime = 0, walkPhase = 0;
-let yaw = 0, pitch = -.12, locked = false, inCar = false, velocity = 0, carYaw = 0;
-let crouched = false, verticalVelocity = 0, onGround = true, jumpBlend = 0;
-const wheel = document.getElementById('weapon-wheel');
+// Five distinct original low-poly game props with camera-attached hands.
+const gearNames = ['ПИСТОЛЕТ','ДРОБОВИК','АВТОМАТ','ВИНТОВКА','КЛИНОК'];
+const gear = new THREE.Group(); camera.add(gear);
+gear.position.set(.39,-.34,-.72); gear.rotation.set(-.04,-.12,-.04);
+const weaponModels = [];
+const metal = mat(0x687b82), dark = mat(0x202c32), polymer = mat(0x35494e), trim = mat(0x9aadb0), accent = mat(0x58cfc4), sleeve = mat(0x287f82), glove = mat(0xb98768);
+function piece(parent, geo, material, x, y, z, rx=0, ry=0, rz=0) {
+  const m = new THREE.Mesh(geo, material); m.position.set(x,y,z); m.rotation.set(rx,ry,rz); parent.add(m); return m;
+}
+function block(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0) {
+  return piece(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z,rx,ry,rz);
+}
+function makeWeapon(index) {
+  const root = new THREE.Group();
+  if (index === 4) {
+    block(root,.11,.13,.3,dark,0,-.08,.12);
+    block(root,.075,.075,.55,metal,0,.015,-.22);
+    piece(root,new THREE.ConeGeometry(.085,.38,5),accent,0,.015,-.66,Math.PI/2,0,0);
+    block(root,.16,.045,.12,trim,0,.015,-.02);
+  } else {
+    const len = [.44,.78,.9,1.18][index];
+    block(root,index===0?.17:.2,.16,len,dark,0,0,0);
+    block(root,index===0?.13:.15,.055,len*.94,metal,0,.105,-.015);
+    block(root,.12,.19,.15,polymer,0,-.145,len*.18,-.12);
+    block(root,.085,.085,.12,trim,0,.015,-len*.56);
+    block(root,.075,.045,.1,accent,0,.09,len*.12);
+    if (index===1) {
+      block(root,.105,.24,.14,polymer,0,-.18,-.08);
+      block(root,.22,.14,.24,polymer,0,-.015,.53);
+      block(root,.09,.07,.45,metal,0,.16,-.03);
+    }
+    if (index===2) {
+      block(root,.105,.28,.13,polymer,0,-.2,-.08);
+      block(root,.22,.13,.25,polymer,0,-.01,.57);
+      block(root,.075,.07,.36,metal,0,.16,-.04);
+      block(root,.08,.08,.24,accent,0,.19,-.06);
+    }
+    if (index===3) {
+      block(root,.22,.13,.3,polymer,0,-.01,.65);
+      block(root,.09,.07,.44,metal,0,.16,-.08);
+      piece(root,new THREE.CylinderGeometry(.055,.055,.25,8),dark,0,.23,-.04,Math.PI/2,0,0);
+      block(root,.13,.12,.22,polymer,0,-.14,-.2);
+    }
+    if (index===0) {
+      block(root,.1,.08,.14,accent,0,.1,.04);
+      block(root,.13,.1,.1,polymer,0,-.18,.08);
+    }
+  }
+  block(root,.025,.1,.22,trim,.105,.015,-.03);
+  return root;
+}
+for (let i=0;i<5;i++) { const model=makeWeapon(i); gear.add(model); weaponModels.push(model); }
+const arms = new THREE.Group(); gear.add(arms);
+block(arms,.14,.17,.43,sleeve,-.22,-.19,.2,0,0,-.32);
+block(arms,.14,.17,.43,sleeve,.2,-.21,.25,0,0,.3);
+block(arms,.13,.11,.15,glove,-.16,-.1,-.015);
+block(arms,.13,.11,.15,glove,.15,-.11,.025);
+let selectedGear=2, wheelOpen=false, equipTime=0, walkPhase=0;
+let yaw=0, pitch=-.12, locked=false, inCar=false, velocity=0, carYaw=0;
+let crouched=false, verticalVelocity=0, onGround=true, jumpBlend=0;
+const wheel=document.getElementById('weapon-wheel');
 function updateGear() {
-  propParts.forEach(p => { p.visible = false; });
-  const show = (...ids) => ids.forEach(i => propParts[i].visible = true);
-  if (selectedGear === 0) { show(0,2,3,4); base.scale.set(.8,.85,.78); grip.scale.set(.9,1,.9); }
-  if (selectedGear === 1) { show(0,1,2,3); base.scale.set(1.05,1,1.3); top.scale.set(1.1,1,1.35); }
-  if (selectedGear === 2) { show(0,1,2,3,4); base.scale.set(1,1,1.45); top.scale.set(1,1,1.35); }
-  if (selectedGear === 3) { show(0,1,3,4); base.scale.set(.8,.9,1.8); top.scale.set(.85,1,1.8); }
-  if (selectedGear === 4) { show(2,5,4); blade.scale.set(1,1,1.4); }
-  gearBarrel.visible = selectedGear !== 4;
-  gearMagazine.visible = selectedGear === 1 || selectedGear === 2;
-  gearStock.visible = selectedGear === 1 || selectedGear === 2 || selectedGear === 3;
-  gearScope.visible = selectedGear === 3;
-  gearBladeTip.visible = selectedGear === 4;
-  sleeveL.visible = selectedGear !== 4; sleeveR.visible = selectedGear !== 4;
-  handL.visible = selectedGear !== 4; handR.visible = selectedGear !== 4;
-  document.getElementById('gear-name').textContent = gearNames[selectedGear];
+  weaponModels.forEach((m,i)=>m.visible=i===selectedGear);
+  document.getElementById('gear-name').textContent=gearNames[selectedGear];
   document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.classList.toggle('selected',i===selectedGear));
-  gear.visible = !inCar;
-  equipTime = .28;
+  gear.visible=!inCar; equipTime=.42;
 }
 function setWheel(open) {
-  wheelOpen = open;
-  wheel.classList.toggle('visible',open);
+  wheelOpen=open; wheel.classList.toggle('visible',open);
   if (open && document.pointerLockElement) document.exitPointerLock();
 }
-function chooseGear(index) {
-  selectedGear = (index + gearNames.length) % gearNames.length;
-  updateGear();
-}
+function chooseGear(index) { selectedGear=(index+gearNames.length)%gearNames.length; updateGear(); }
 updateGear();
+
 const car = new THREE.Group();
 scene.add(car);
 car.position.set(4, 0, 0);
@@ -308,13 +322,17 @@ function animate() {
   if (!inCar && !onGround) { verticalVelocity -= 18 * dt; player.position.y += verticalVelocity * dt; if (player.position.y <= 0) { player.position.y = 0; verticalVelocity = 0; onGround = true; } }
   jumpBlend = THREE.MathUtils.clamp(Math.abs(verticalVelocity) / 7.2, 0, 1);
   if (equipTime > 0) equipTime = Math.max(0, equipTime - dt);
-  const equipProgress = 1 - equipTime / .28;
-  const equipDip = equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .2 : 0;
-  const bob = movingKeys && !inCar ? Math.sin(walkPhase * 2) * (running ? .035 : crouched ? .008 : .018) : Math.sin(clock.elapsedTime * 1.5) * .006;
-  gear.position.y = -.34 + bob - equipDip - jumpBlend * .045;
-  gear.position.x = .42 + (running ? Math.sin(walkPhase) * .018 : 0);
-  gear.rotation.x = -.04 + (movingKeys && !inCar ? Math.sin(walkPhase) * .035 : 0) + jumpBlend * .06;
-  gear.rotation.z = (running ? Math.sin(walkPhase) * .025 : 0) + (equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .12 : 0);
+  const equipProgress = 1 - equipTime / .42;
+  const equipDip = equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .24 : 0;
+  const bob = movingKeys && !inCar ? Math.sin(walkPhase * 2) * (running ? .038 : crouched ? .007 : .016) : Math.sin(clock.elapsedTime * 1.5) * .005;
+  const crouchDrop = crouched ? -.095 : 0;
+  gear.position.y = -.34 + bob + crouchDrop - equipDip - jumpBlend * .05;
+  gear.position.x = .39 + (running ? Math.sin(walkPhase) * .022 : 0);
+  gear.rotation.x = -.04 + (movingKeys && !inCar ? Math.sin(walkPhase) * (running ? .045 : .025) : 0) + jumpBlend * .08 + (crouched ? .08 : 0);
+  gear.rotation.y = -.12 + (running ? Math.cos(walkPhase) * .018 : 0);
+  gear.rotation.z = (running ? Math.sin(walkPhase) * .03 : 0) + (equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .16 : 0) + (crouched ? -.025 : 0);
+  arms.rotation.x = crouched ? -.12 : running ? .045 : 0;
+  arms.rotation.z = running ? Math.sin(walkPhase) * .025 : 0;
   gear.visible = !inCar;
 
   if (inCar) {
