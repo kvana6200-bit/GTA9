@@ -609,11 +609,15 @@ function animate() {
   if (hudTimer > .25) {
     document.getElementById('mode').textContent = inCar ? 'ЗА РУЛЁМ' : crouched ? 'ПРИСЕД' : running ? 'БЕГ' : 'ПЕШКОМ';
     document.getElementById('wanted').innerHTML = Array.from({length:5},(_,i)=>'<span class="'+(i<wantedLevel?'active':'')+'">★</span>').join('');
-    document.getElementById('health').textContent=String(Math.ceil(playerHealth));
-    document.getElementById('armor').textContent=String(Math.ceil(playerArmor));
-    document.getElementById('health-fill').style.width=playerHealth+'%';
-    document.getElementById('armor-fill').style.width=playerArmor+'%';
-    document.getElementById('money').textContent='
+    document.getElementById('health').textContent = String(Math.ceil(playerHealth));
+    document.getElementById('armor').textContent = String(Math.ceil(playerArmor));
+    document.getElementById('health-fill').style.width = playerHealth + '%';
+    document.getElementById('armor-fill').style.width = playerArmor + '%';
+    document.getElementById('money').textContent = '$' + playerCash.toLocaleString('en-US');
+    const nearStore = !inCar && stores.some(store => player.position.distanceTo(store.position) < 9.5);
+    const interaction = document.getElementById('interaction');
+    interaction.classList.toggle('visible', nearStore);
+    interaction.textContent = nearStore ? 'E — МАГАЗИН 24/7 · АПТЕЧКА $100 / БРОНЯ $150' : '';
     hudTimer = 0;
   }
   renderer.render(scene, camera);
