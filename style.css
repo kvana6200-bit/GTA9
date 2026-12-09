@@ -47,3 +47,6 @@
 #crosshair.aiming{width:13px;height:13px;border:1px solid #ffffffdd;border-radius:50%;opacity:.9;box-shadow:0 0 7px #000;}
 #crosshair.aiming:before,#crosshair.aiming:after{content:'';position:absolute;background:#ffffffcc;left:50%;top:50%;transform:translate(-50%,-50%)}
 #crosshair.aiming:before{width:1px;height:21px}#crosshair.aiming:after{width:21px;height:1px}
+
+/* Context interaction prompt for 24/7 stores */
+#interaction{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);padding:10px 16px;background:#071116e8;border:1px solid #65e0d477;border-radius:3px;color:#e8f4f2;font-size:13px;letter-spacing:1.2px;text-shadow:0 2px 5px #000;opacity:0;pointer-events:none;transition:opacity .15s;white-space:nowrap}#interaction.visible{opacity:1}@media(max-width:650px){#interaction{bottom:105px;max-width:92vw;white-space:normal;text-align:center;font-size:11px}}
