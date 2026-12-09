@@ -42,3 +42,8 @@
 #weapon-status b{font-size:17px;letter-spacing:1.5px;color:#fff}
 #weapon-status span{font-size:17px;color:#75e3b2}
 @media(max-width:650px){#mode{top:12px;left:50%;font-size:9px}.top-right{top:90px;right:12px}.moneyline b{font-size:15px}#vitals{left:12px;bottom:180px;width:112px}#map{left:12px;right:auto;bottom:60px;width:112px;height:112px}.maptag{left:50px}#weapon-status{right:12px;bottom:12px;min-width:130px}#hint{max-width:90vw;white-space:normal;text-align:center}}
+
+/* Shoulder camera aiming reticle */
+#crosshair.aiming{width:13px;height:13px;border:1px solid #ffffffdd;border-radius:50%;opacity:.9;box-shadow:0 0 7px #000;}
+#crosshair.aiming:before,#crosshair.aiming:after{content:'';position:absolute;background:#ffffffcc;left:50%;top:50%;transform:translate(-50%,-50%)}
+#crosshair.aiming:before{width:1px;height:21px}#crosshair.aiming:after{width:21px;height:1px}
