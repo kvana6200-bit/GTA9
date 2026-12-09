@@ -630,20 +630,3 @@ addEventListener('resize', () => {
 document.getElementById('loading').style.opacity = '0';
 setTimeout(() => document.getElementById('loading')?.remove(), 500);
 animate();
-+playerCash.toLocaleString('en-US');
-    const nearStore=!inCar && stores.some(store=>player.position.distanceTo(store.position)<9.5);
-    const interaction=document.getElementById('interaction');
-    interaction.classList.toggle('visible',nearStore);
-    interaction.textContent=nearStore?'E — МАГАЗИН 24/7 · АПТЕЧКА $100 / БРОНЯ $150':'';
-    hudTimer = 0;
-  }
-  renderer.render(scene, camera);
-}
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-document.getElementById('loading').style.opacity = '0';
-setTimeout(() => document.getElementById('loading')?.remove(), 500);
-animate();
