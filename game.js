@@ -98,6 +98,7 @@ roads.finish(); sidewalks.finish(); laneMarks.finish(); windows.finish();
 trunks.finish(); crowns.finish(); roofs.finish();
 buildingBatches.forEach(b => b.finish());
 const stores=[];
+let playerHealth=100, playerArmor=100, playerCash=2500, contactDamageTimer=0;
 function makeStore(x,z) {
   const group=new THREE.Group(); group.position.set(x,0,z); scene.add(group);
   const wall=mat(0x46575a), glassStore=mat(0x75aeb2), signMat=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -360,7 +361,7 @@ for (const x of [-.7, .7]) {
 const keys = Object.create(null);
 addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (e.code === 'KeyE' && !e.repeat) toggleCar();
+  if (e.code === 'KeyE' && !e.repeat) { if (!useNearbyStore()) toggleCar(); }
   if (e.code === 'KeyV' && !e.repeat) { shoulderMode=!shoulderMode; toast(shoulderMode?'КАМЕРА ОТ ПЛЕЧА':'КАМЕРА СЗАДИ'); document.getElementById('crosshair').classList.toggle('aiming',shoulderMode||aiming); }
   if (e.code === 'KeyQ' && !e.repeat) setWheel(true);
   if (e.code === 'Digit1') chooseGear(0);
@@ -398,6 +399,22 @@ function toast(message) {
   el.classList.add('show');
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove('show'), 1300);
+}
+function useNearbyStore() {
+  if(inCar) return false;
+  let nearestDistance=Infinity;
+  for(const store of stores) nearestDistance=Math.min(nearestDistance,player.position.distanceTo(store.position));
+  if(nearestDistance>9.5) return false;
+  if(playerHealth<100) {
+    if(playerCash<100) { toast('НЕДОСТАТОЧНО НАЛИЧНЫХ'); return true; }
+    playerCash-=100; playerHealth=Math.min(100,playerHealth+35);
+    toast('АПТЕЧКА КУПЛЕНА · +35 ЗДОРОВЬЯ');
+  } else if(playerArmor<100) {
+    if(playerCash<150) { toast('НЕДОСТАТОЧНО НАЛИЧНЫХ'); return true; }
+    playerCash-=150; playerArmor=Math.min(100,playerArmor+50);
+    toast('БРОНЯ ВОССТАНОВЛЕНА');
+  } else toast('ЗДОРОВЬЕ И БРОНЯ УЖЕ ПОЛНЫЕ');
+  return true;
 }
 function toggleCar() {
   if (inCar) {
@@ -495,6 +512,15 @@ function animate() {
     cop.userData.arms[0].rotation.x=-.12;
     cop.userData.arms[1].rotation.x=-.12;
   }
+  contactDamageTimer=Math.max(0,contactDamageTimer-dt);
+  if(wantedLevel>0 && contactDamageTimer===0 && cops.some(cop=>cop.visible && cop.position.distanceTo(player.position)<2.25)) {
+    const damage=8, absorbed=Math.min(playerArmor,damage);
+    playerArmor-=absorbed; playerHealth=Math.max(0,playerHealth-(damage-absorbed)); contactDamageTimer=1.1;
+    if(playerHealth<=0) {
+      player.position.copy(player.userData.spawn); playerHealth=100; playerArmor=50; wantedLevel=0; wantedDecay=0;
+      toast('ВОЗВРАЩЕНИЕ В БЕЗОПАСНУЮ ЗОНУ');
+    }
+  }
   const moving = inCar ? Math.abs(velocity) > .25 : (keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
   const movingKeys = !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
   const running = movingKeys && keys.ShiftLeft && !crouched;
@@ -583,10 +609,28 @@ function animate() {
   if (hudTimer > .25) {
     document.getElementById('mode').textContent = inCar ? 'ЗА РУЛЁМ' : crouched ? 'ПРИСЕД' : running ? 'БЕГ' : 'ПЕШКОМ';
     document.getElementById('wanted').innerHTML = Array.from({length:5},(_,i)=>'<span class="'+(i<wantedLevel?'active':'')+'">★</span>').join('');
-    document.getElementById('health').textContent='100';
-    document.getElementById('armor').textContent='100';
-    document.getElementById('health-fill').style.width='100%';
-    document.getElementById('armor-fill').style.width='100%';
+    document.getElementById('health').textContent=String(Math.ceil(playerHealth));
+    document.getElementById('armor').textContent=String(Math.ceil(playerArmor));
+    document.getElementById('health-fill').style.width=playerHealth+'%';
+    document.getElementById('armor-fill').style.width=playerArmor+'%';
+    document.getElementById('money').textContent='
+    hudTimer = 0;
+  }
+  renderer.render(scene, camera);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+document.getElementById('loading').style.opacity = '0';
+setTimeout(() => document.getElementById('loading')?.remove(), 500);
+animate();
++playerCash.toLocaleString('en-US');
+    const nearStore=!inCar && stores.some(store=>player.position.distanceTo(store.position)<9.5);
+    const interaction=document.getElementById('interaction');
+    interaction.classList.toggle('visible',nearStore);
+    interaction.textContent=nearStore?'E — МАГАЗИН 24/7 · АПТЕЧКА $100 / БРОНЯ $150':'';
     hudTimer = 0;
   }
   renderer.render(scene, camera);
