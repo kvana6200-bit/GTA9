@@ -141,6 +141,8 @@ gearGrip.position.set(0,-.16,.13); gear.add(gearGrip);
 const gearRing = new THREE.Mesh(new THREE.TorusGeometry(.09,.018,5,10), mat(gearColors[0]));
 gearRing.position.set(0,.015,-.15); gear.add(gearRing);
 let selectedGear = 0, wheelOpen = false, equipTime = 0, walkPhase = 0;
+let yaw = 0, pitch = -.12, locked = false, inCar = false, velocity = 0, carYaw = 0;
+
 const wheel = document.getElementById('weapon-wheel');
 function updateGear() {
   gearCore.material.color.setHex(gearColors[selectedGear]);
@@ -167,7 +169,6 @@ function chooseGear(index) {
 }
 updateGear();
 
-let yaw = 0, pitch = -.12, locked = false, inCar = false, velocity = 0, carYaw = 0;
 const car = new THREE.Group();
 scene.add(car);
 car.position.set(4, 0, 0);
