@@ -161,7 +161,7 @@ function makePerson(x, z, color = 0x2d7777) {
   personMesh(head,personGeo.eye,eyeWhite,.09,.035,.205,1,1,.55);
   personMesh(head,personGeo.iris,iris,-.09,.035,.229);
   personMesh(head,personGeo.iris,iris,.09,.035,.229);
-  personMesh(head,personGeo.nose,mats.skin,0,-.035,.225,1,1,1);
+  personMesh(head,personGeo.eye,mats.skin,0,-.035,.225,1.2,1.4,1.8);
   box(.13,.025,.025,faceDark,0,-.135,.207,head);
   const limb=(x,y,geometry,material)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);personMesh(p,geometry,material,0,-.36,0);return p;};
   const leftLeg=limb(-.19,.88,personGeo.leg,pants), rightLeg=limb(.19,.88,personGeo.leg,pants);
