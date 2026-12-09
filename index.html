@@ -28,6 +28,28 @@
     </div>
   </div>
   <div id="toast"></div>
+  <script>
+    // GTA9_ERROR_DIAGNOSTICS: show startup errors instead of leaving the splash screen forever.
+    window.addEventListener('error', function(event) {
+      const loading = document.getElementById('loading');
+      if (loading) {
+        loading.style.opacity = '1';
+        loading.innerHTML = 'ОШИБКА ЗАПУСКА<span style="display:block;max-width:85vw;white-space:normal;letter-spacing:1px;color:#ff9b91;margin-top:18px;font-size:13px;text-align:center">' +
+          String(event.message || 'Неизвестная ошибка') + '<br>' +
+          String(event.filename || '') + ':' + String(event.lineno || '') +
+          '<br>Открой консоль F12 и пришли текст ошибки.</span>';
+      }
+    });
+    window.addEventListener('unhandledrejection', function(event) {
+      const loading = document.getElementById('loading');
+      if (loading) {
+        loading.style.opacity = '1';
+        loading.innerHTML = 'ОШИБКА ЗАГРУЗКИ<span style="display:block;max-width:85vw;white-space:normal;letter-spacing:1px;color:#ff9b91;margin-top:18px;font-size:13px;text-align:center">' +
+          String(event.reason && event.reason.message || event.reason || 'Не удалось загрузить модуль') +
+          '<br>Проверь подключение к CDN и обнови страницу.</span>';
+      }
+    });
+  </script>
   <script type="module" src="./game.js"></script>
 </body>
 </html>
