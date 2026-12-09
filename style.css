@@ -20,3 +20,25 @@
 #gear-name{margin-top:0;color:#65e0d4;font-size:13px;letter-spacing:2px}
 .wheel-help{margin-top:8px;color:#a6b8b8;font-size:11px}
 @media(max-width:520px){.wheel-panel{min-height:0;padding:12px}.wheel-slot{width:88px;height:72px}.wheel-slot small{font-size:8px}.wheel-center{width:78px;height:78px}}
+
+/* Expanded open-world HUD */
+#mode{position:absolute;top:28px;left:50%;transform:translateX(-50%);padding:7px 13px;background:#071116b8;border-left:3px solid #65e0d4;font-size:12px;letter-spacing:2px;color:#e8f4f2;text-shadow:0 2px 5px #000}
+.top-right{position:absolute;right:28px;top:22px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-shadow:0 2px 5px #000}
+#wanted{display:flex;gap:4px;font-size:19px;color:#ffffff38;letter-spacing:2px}
+#wanted .active{color:#f5f7f5;text-shadow:0 0 8px #fff}
+.moneyline{display:flex;align-items:center;gap:12px;background:#071116a8;padding:5px 10px;border-right:3px solid #65e0d4}
+.moneyline small,#weapon-status small{font-size:10px;letter-spacing:2px;color:#9eb4b3}
+.moneyline b{font-size:19px;color:#75e3b2;letter-spacing:1px}
+#vitals{position:absolute;left:25px;bottom:196px;width:164px;padding:8px 10px;background:#071116b8;border:1px solid #ffffff25;text-shadow:0 1px 3px #000}
+.vital-label{display:flex;justify-content:space-between;font-size:10px;letter-spacing:1.5px;color:#dce8e6}
+.vital-label b{font-size:11px;color:#fff}
+.vital-bar{height:5px;background:#263333;margin:4px 0 7px;overflow:hidden}
+.vital-bar i{display:block;width:100%;height:100%;background:#71d99c}
+.armor-label{margin-top:2px}.armor-bar i{background:#75c9e8}
+#map{left:25px;right:auto;bottom:22px;width:164px;height:164px;border:2px solid #d5efebaa;border-radius:4px}
+.maptag{left:76px}
+#weapon-status{position:absolute;right:28px;bottom:28px;min-width:170px;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;padding:9px 13px;background:#071116c9;border-right:3px solid #65e0d4;text-shadow:0 2px 5px #000}
+#weapon-status small{grid-column:1/-1}
+#weapon-status b{font-size:17px;letter-spacing:1.5px;color:#fff}
+#weapon-status span{font-size:17px;color:#75e3b2}
+@media(max-width:650px){#mode{top:12px;left:50%;font-size:9px}.top-right{top:90px;right:12px}.moneyline b{font-size:15px}#vitals{left:12px;bottom:180px;width:112px}#map{left:12px;right:auto;bottom:60px;width:112px;height:112px}.maptag{left:50px}#weapon-status{right:12px;bottom:12px;min-width:130px}#hint{max-width:90vw;white-space:normal;text-align:center}}
