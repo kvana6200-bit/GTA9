@@ -141,6 +141,8 @@ function addCop(x,z,route) {
   cop.userData.route=route.map(p=>new THREE.Vector3(p[0],0,p[1]));
   cop.userData.routeIndex=0;
   cop.userData.patrolPhase=Math.random()*Math.PI*2;
+  cop.userData.toPlayer=new THREE.Vector3();
+  cop.userData.delta=new THREE.Vector3();
   const uniformBadge=mat(0xe0c56c), uniformDark=mat(0x101c2a), capMat=mat(0x101c2a);
   box(.44,.12,.44,capMat,0,.255,0,cop.userData.head);
   box(.19,.035,.025,uniformBadge,-.18,.13,.205,cop.userData.torso);
@@ -395,15 +397,15 @@ function animate() {
   if(wantedLevel>0) { wantedDecay+=dt; if(wantedDecay>28) { wantedLevel=0; wantedDecay=0; toast('РОЗЫСК СНЯТ'); } }
   for(const cop of cops) {
     const route=cop.userData.route;
-    const toPlayer=new THREE.Vector3().subVectors(player.position,cop.position); toPlayer.y=0;
+    const toPlayer=cop.userData.toPlayer.subVectors(player.position,cop.position); toPlayer.y=0;
     let direction, speed;
     if(wantedLevel>0 && toPlayer.length()<95) {
       direction=toPlayer.normalize(); speed=3.1;
     } else {
       const waypoint=route[cop.userData.routeIndex];
-      const delta=new THREE.Vector3().subVectors(waypoint,cop.position); delta.y=0;
+      const delta=cop.userData.delta.subVectors(waypoint,cop.position); delta.y=0;
       if(delta.length()<1.8) cop.userData.routeIndex=(cop.userData.routeIndex+1)%route.length;
-      direction=delta.lengthSq()>.01?delta.normalize():new THREE.Vector3();
+      direction=delta.lengthSq()>.01?delta.normalize():delta.set(0,0,0);
       speed=1.35;
     }
     cop.position.addScaledVector(direction,speed*dt);
