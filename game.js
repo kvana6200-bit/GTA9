@@ -123,36 +123,34 @@ function makePerson(x, z, color = 0x2d7777) {
 const player = makePerson(0, 4, 0x287f82);
 player.rotation.y = Math.PI;
 
-// Stylized fictional arcade gear: visual props only, with no real-world weapon details.
-const gearNames = ['ИМПУЛЬСНЫЙ БЛАСТЕР', 'ПЕННЫЙ РАСПЫЛИТЕЛЬ', 'ЭНЕРГОЖЕЗЛ'];
-const gearColors = [0x43d9cf, 0x8bc5ff, 0xffc45c];
+// Original low-poly arcade equipment props (non-functional visual models).
+const gearNames = ['ПИСТОЛЕТ', 'ДРОБОВИК', 'АВТОМАТ', 'ВИНТОВКА', 'ДЛИННЫЙ КЛИНОК'];
+const gearColors = [0x9db0b5, 0x87989c, 0x6f858b, 0x9aa9ad, 0x65d9ce];
 const gear = new THREE.Group();
 camera.add(gear);
 gear.position.set(.42, -.34, -.72);
 gear.rotation.set(-.04, -.12, -.04);
-const gearBody = new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.48), mat(0x26343b));
-gear.add(gearBody);
-const gearTop = new THREE.Mesh(new THREE.BoxGeometry(.12,.08,.28), mat(0x52636a));
-gearTop.position.set(0,.1,-.03); gear.add(gearTop);
-const gearCore = new THREE.Mesh(new THREE.SphereGeometry(.065,8,6), mat(gearColors[0]));
-gearCore.position.set(0,.015,.05); gear.add(gearCore);
-const gearGrip = new THREE.Mesh(new THREE.BoxGeometry(.13,.22,.15), mat(0x172126));
-gearGrip.position.set(0,-.16,.13); gear.add(gearGrip);
-const gearRing = new THREE.Mesh(new THREE.TorusGeometry(.09,.018,5,10), mat(gearColors[0]));
-gearRing.position.set(0,.015,-.15); gear.add(gearRing);
-let selectedGear = 0, wheelOpen = false, equipTime = 0, walkPhase = 0;
+const gearDark = mat(0x26343b), gearMetal = mat(0x87999e), gearAccent = mat(0x65d9ce);
+function propBox(w,h,d,m,x,y,z){ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); gear.add(o); return o; }
+const propParts = [];
+// Five distinct, deliberately simplified game silhouettes. No moving mechanisms or real-world specifications.
+const base = propBox(.15,.14,.5,gearDark,0,0,0); propParts.push(base);
+const top = propBox(.11,.055,.32,gearMetal,0,.1,-.04); propParts.push(top);
+const grip = propBox(.12,.22,.14,gearDark,0,-.16,.13); propParts.push(grip);
+const muzzle = propBox(.09,.09,.16,gearMetal,0,.015,-.31); propParts.push(muzzle);
+const accent = propBox(.07,.07,.07,gearAccent,0,.02,.08); propParts.push(accent);
+const blade = propBox(.055,.055,.62,gearMetal,0,.015,-.12); propParts.push(blade);
+let selectedGear = 2, wheelOpen = false, equipTime = 0, walkPhase = 0;
 let yaw = 0, pitch = -.12, locked = false, inCar = false, velocity = 0, carYaw = 0;
-
 const wheel = document.getElementById('weapon-wheel');
 function updateGear() {
-  gearCore.material.color.setHex(gearColors[selectedGear]);
-  gearRing.material.color.setHex(gearColors[selectedGear]);
-  // Each selection has a distinct arcade silhouette.
-  gearBody.scale.set(selectedGear===1?1.35:selectedGear===2?.55:1, selectedGear===2?.72:1, selectedGear===2?1.8:selectedGear===1?1.12:1);
-  gearTop.visible = selectedGear !== 2;
-  gearGrip.visible = selectedGear !== 2;
-  gearRing.visible = selectedGear !== 1;
-  gearCore.scale.setScalar(selectedGear===2?1.35:1);
+  propParts.forEach(p => { p.visible = false; });
+  const show = (...ids) => ids.forEach(i => propParts[i].visible = true);
+  if (selectedGear === 0) { show(0,2,3,4); base.scale.set(.8,.85,.78); grip.scale.set(.9,1,.9); }
+  if (selectedGear === 1) { show(0,1,2,3); base.scale.set(1.05,1,1.3); top.scale.set(1.1,1,1.35); }
+  if (selectedGear === 2) { show(0,1,2,3,4); base.scale.set(1,1,1.45); top.scale.set(1,1,1.35); }
+  if (selectedGear === 3) { show(0,1,3,4); base.scale.set(.8,.9,1.8); top.scale.set(.85,1,1.8); }
+  if (selectedGear === 4) { show(2,5,4); blade.scale.set(1,1,1.4); }
   document.getElementById('gear-name').textContent = gearNames[selectedGear];
   document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.classList.toggle('selected',i===selectedGear));
   gear.visible = !inCar;
@@ -164,11 +162,10 @@ function setWheel(open) {
   if (open && document.pointerLockElement) document.exitPointerLock();
 }
 function chooseGear(index) {
-  selectedGear = (index + 3) % 3;
+  selectedGear = (index + gearNames.length) % gearNames.length;
   updateGear();
 }
 updateGear();
-
 const car = new THREE.Group();
 scene.add(car);
 car.position.set(4, 0, 0);
@@ -195,6 +192,8 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit1') chooseGear(0);
   if (e.code === 'Digit2') chooseGear(1);
   if (e.code === 'Digit3') chooseGear(2);
+  if (e.code === 'Digit4') chooseGear(3);
+  if (e.code === 'Digit5') chooseGear(4);
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
@@ -205,7 +204,7 @@ document.addEventListener('mousemove', e => {
   const dx = e.clientX - innerWidth/2, dy = e.clientY - innerHeight/2;
   if (Math.hypot(dx,dy) < 28) return;
   const angle = Math.atan2(dy,dx);
-  chooseGear(Math.round((angle + Math.PI/2) / (Math.PI*2/3)) % 3);
+  chooseGear(Math.round((angle + Math.PI/2) / (Math.PI*2/5)) % 5);
 });
 document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.addEventListener('click',()=>{chooseGear(i);setWheel(false);}));
 
