@@ -114,9 +114,10 @@ function makePerson(x, z, color = 0x2d7777) {
   box(.4, .42, .4, mats.skin, 0, 1.95, 0, g);
   const leftLeg = box(.2, .8, .22, mats.pants, -.19, .42, 0, g);
   const rightLeg = box(.2, .8, .22, mats.pants, .19, .42, 0, g);
+  const leftArm = box(.18, .75, .2, shirt, -.43, 1.25, 0, g);
+  const rightArm = box(.18, .75, .2, shirt, .43, 1.25, 0, g);
   g.userData.legs = [leftLeg, rightLeg];
-  box(.18, .75, .2, shirt, -.43, 1.25, 0, g);
-  box(.18, .75, .2, shirt, .43, 1.25, 0, g);
+  g.userData.arms = [leftArm, rightArm];
   return g;
 }
 const player = makePerson(0, 4, 0x287f82);
@@ -144,6 +145,12 @@ const wheel = document.getElementById('weapon-wheel');
 function updateGear() {
   gearCore.material.color.setHex(gearColors[selectedGear]);
   gearRing.material.color.setHex(gearColors[selectedGear]);
+  // Each selection has a distinct arcade silhouette.
+  gearBody.scale.set(selectedGear===1?1.35:selectedGear===2?.55:1, selectedGear===2?.72:1, selectedGear===2?1.8:selectedGear===1?1.12:1);
+  gearTop.visible = selectedGear !== 2;
+  gearGrip.visible = selectedGear !== 2;
+  gearRing.visible = selectedGear !== 1;
+  gearCore.scale.setScalar(selectedGear===2?1.35:1);
   document.getElementById('gear-name').textContent = gearNames[selectedGear];
   document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.classList.toggle('selected',i===selectedGear));
   gear.visible = !inCar;
@@ -264,9 +271,13 @@ function animate() {
     walkPhase += dt * (keys.ShiftLeft ? 13 : 9);
     player.userData.legs[0].rotation.x = Math.sin(walkPhase) * .48;
     player.userData.legs[1].rotation.x = -Math.sin(walkPhase) * .48;
+    player.userData.arms[0].rotation.x = -Math.sin(walkPhase) * .32;
+    player.userData.arms[1].rotation.x = Math.sin(walkPhase) * .32;
   } else {
     player.userData.legs[0].rotation.x *= .78;
     player.userData.legs[1].rotation.x *= .78;
+    player.userData.arms[0].rotation.x *= .78;
+    player.userData.arms[1].rotation.x *= .78;
   }
   if (equipTime > 0) equipTime = Math.max(0, equipTime-dt);
   const bob = moving && !inCar ? Math.sin(walkPhase*2)*.018 : Math.sin(clock.elapsedTime*1.5)*.006;
