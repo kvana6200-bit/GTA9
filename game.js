@@ -112,14 +112,53 @@ function makePerson(x, z, color = 0x2d7777) {
   const shirt = mat(color);
   box(.65, .9, .36, shirt, 0, 1.25, 0, g);
   box(.4, .42, .4, mats.skin, 0, 1.95, 0, g);
-  box(.2, .8, .22, mats.pants, -.19, .42, 0, g);
-  box(.2, .8, .22, mats.pants, .19, .42, 0, g);
+  const leftLeg = box(.2, .8, .22, mats.pants, -.19, .42, 0, g);
+  const rightLeg = box(.2, .8, .22, mats.pants, .19, .42, 0, g);
+  g.userData.legs = [leftLeg, rightLeg];
   box(.18, .75, .2, shirt, -.43, 1.25, 0, g);
   box(.18, .75, .2, shirt, .43, 1.25, 0, g);
   return g;
 }
 const player = makePerson(0, 4, 0x287f82);
 player.rotation.y = Math.PI;
+
+// Stylized fictional arcade gear: visual props only, with no real-world weapon details.
+const gearNames = ['ИМПУЛЬСНЫЙ БЛАСТЕР', 'ПЕННЫЙ РАСПЫЛИТЕЛЬ', 'ЭНЕРГОЖЕЗЛ'];
+const gearColors = [0x43d9cf, 0x8bc5ff, 0xffc45c];
+const gear = new THREE.Group();
+camera.add(gear);
+gear.position.set(.42, -.34, -.72);
+gear.rotation.set(-.04, -.12, -.04);
+const gearBody = new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.48), mat(0x26343b));
+gear.add(gearBody);
+const gearTop = new THREE.Mesh(new THREE.BoxGeometry(.12,.08,.28), mat(0x52636a));
+gearTop.position.set(0,.1,-.03); gear.add(gearTop);
+const gearCore = new THREE.Mesh(new THREE.SphereGeometry(.065,8,6), mat(gearColors[0]));
+gearCore.position.set(0,.015,.05); gear.add(gearCore);
+const gearGrip = new THREE.Mesh(new THREE.BoxGeometry(.13,.22,.15), mat(0x172126));
+gearGrip.position.set(0,-.16,.13); gear.add(gearGrip);
+const gearRing = new THREE.Mesh(new THREE.TorusGeometry(.09,.018,5,10), mat(gearColors[0]));
+gearRing.position.set(0,.015,-.15); gear.add(gearRing);
+let selectedGear = 0, wheelOpen = false, equipTime = 0, walkPhase = 0;
+const wheel = document.getElementById('weapon-wheel');
+function updateGear() {
+  gearCore.material.color.setHex(gearColors[selectedGear]);
+  gearRing.material.color.setHex(gearColors[selectedGear]);
+  document.getElementById('gear-name').textContent = gearNames[selectedGear];
+  document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.classList.toggle('selected',i===selectedGear));
+  gear.visible = !inCar;
+  equipTime = .28;
+}
+function setWheel(open) {
+  wheelOpen = open;
+  wheel.classList.toggle('visible',open);
+  if (open && document.pointerLockElement) document.exitPointerLock();
+}
+function chooseGear(index) {
+  selectedGear = (index + 3) % 3;
+  updateGear();
+}
+updateGear();
 
 let yaw = 0, pitch = -.12, locked = false, inCar = false, velocity = 0, carYaw = 0;
 const car = new THREE.Group();
@@ -144,8 +183,24 @@ const keys = Object.create(null);
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) toggleCar();
+  if (e.code === 'KeyQ' && !e.repeat) setWheel(true);
+  if (e.code === 'Digit1') chooseGear(0);
+  if (e.code === 'Digit2') chooseGear(1);
+  if (e.code === 'Digit3') chooseGear(2);
 });
-addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'KeyQ') setWheel(false);
+});
+document.addEventListener('mousemove', e => {
+  if (!wheelOpen) return;
+  const dx = e.clientX - innerWidth/2, dy = e.clientY - innerHeight/2;
+  if (Math.hypot(dx,dy) < 28) return;
+  const angle = Math.atan2(dy,dx);
+  chooseGear(Math.round((angle + Math.PI/2) / (Math.PI*2/3)) % 3);
+});
+document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.addEventListener('click',()=>{chooseGear(i);setWheel(false);}));
+
 renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock?.());
 document.addEventListener('pointerlockchange', () => locked = document.pointerLockElement === renderer.domElement);
 document.addEventListener('mousemove', e => {
@@ -204,6 +259,20 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .04);
   const target = inCar ? car : player;
+  const moving = inCar ? Math.abs(velocity) > .25 : (keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
+  if (moving && !inCar) {
+    walkPhase += dt * (keys.ShiftLeft ? 13 : 9);
+    player.userData.legs[0].rotation.x = Math.sin(walkPhase) * .48;
+    player.userData.legs[1].rotation.x = -Math.sin(walkPhase) * .48;
+  } else {
+    player.userData.legs[0].rotation.x *= .78;
+    player.userData.legs[1].rotation.x *= .78;
+  }
+  if (equipTime > 0) equipTime = Math.max(0, equipTime-dt);
+  const bob = moving && !inCar ? Math.sin(walkPhase*2)*.018 : Math.sin(clock.elapsedTime*1.5)*.006;
+  gear.position.y = -.34 + bob + (equipTime > 0 ? -Math.sin((.28-equipTime)/.28*Math.PI)*.17 : 0);
+  gear.rotation.x = -.04 + (moving && !inCar ? Math.sin(walkPhase)*.025 : 0);
+  gear.visible = !inCar;
 
   if (inCar) {
     const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
@@ -234,6 +303,7 @@ function animate() {
   desiredCamera.y += pitch * (inCar ? 3 : 5);
   camera.position.lerp(desiredCamera, 1 - Math.pow(.001, dt));
   camera.lookAt(cameraFocus);
+  if (wheelOpen) camera.position.y += 0;
 
   mapTimer += dt;
   if (mapTimer > .5) { updateMap(); mapTimer = 0; }
