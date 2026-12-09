@@ -142,6 +142,7 @@ const accent = propBox(.07,.07,.07,gearAccent,0,.02,.08); propParts.push(accent)
 const blade = propBox(.055,.055,.62,gearMetal,0,.015,-.12); propParts.push(blade);
 let selectedGear = 2, wheelOpen = false, equipTime = 0, walkPhase = 0;
 let yaw = 0, pitch = -.12, locked = false, inCar = false, velocity = 0, carYaw = 0;
+let crouched = false, verticalVelocity = 0, onGround = true, jumpBlend = 0;
 const wheel = document.getElementById('weapon-wheel');
 function updateGear() {
   propParts.forEach(p => { p.visible = false; });
@@ -194,10 +195,13 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit3') chooseGear(2);
   if (e.code === 'Digit4') chooseGear(3);
   if (e.code === 'Digit5') chooseGear(4);
+  if ((e.code === 'ControlLeft' || e.code === 'KeyC') && !inCar) crouched = true;
+  if (e.code === 'Space' && !inCar && onGround && !crouched) { verticalVelocity = 7.2; onGround = false; }
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
   if (e.code === 'KeyQ') setWheel(false);
+  if (e.code === 'ControlLeft' || e.code === 'KeyC') crouched = false;
 });
 document.addEventListener('mousemove', e => {
   if (!wheelOpen) return;
@@ -267,22 +271,26 @@ function animate() {
   const dt = Math.min(clock.getDelta(), .04);
   const target = inCar ? car : player;
   const moving = inCar ? Math.abs(velocity) > .25 : (keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
-  if (moving && !inCar) {
-    walkPhase += dt * (keys.ShiftLeft ? 13 : 9);
-    player.userData.legs[0].rotation.x = Math.sin(walkPhase) * .48;
-    player.userData.legs[1].rotation.x = -Math.sin(walkPhase) * .48;
-    player.userData.arms[0].rotation.x = -Math.sin(walkPhase) * .32;
-    player.userData.arms[1].rotation.x = Math.sin(walkPhase) * .32;
-  } else {
-    player.userData.legs[0].rotation.x *= .78;
-    player.userData.legs[1].rotation.x *= .78;
-    player.userData.arms[0].rotation.x *= .78;
-    player.userData.arms[1].rotation.x *= .78;
-  }
-  if (equipTime > 0) equipTime = Math.max(0, equipTime-dt);
-  const bob = moving && !inCar ? Math.sin(walkPhase*2)*.018 : Math.sin(clock.elapsedTime*1.5)*.006;
-  gear.position.y = -.34 + bob + (equipTime > 0 ? -Math.sin((.28-equipTime)/.28*Math.PI)*.17 : 0);
-  gear.rotation.x = -.04 + (moving && !inCar ? Math.sin(walkPhase)*.025 : 0);
+  const movingKeys = !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
+  const running = movingKeys && keys.ShiftLeft && !crouched;
+  if (movingKeys && !inCar) walkPhase += dt * (running ? 15 : crouched ? 5 : 9);
+  const swing = movingKeys && !inCar ? Math.sin(walkPhase) : 0;
+  const legSwing = running ? .72 : .48;
+  player.userData.legs[0].rotation.x = crouched ? -.85 : swing * legSwing - jumpBlend * .5;
+  player.userData.legs[1].rotation.x = crouched ? -.85 : -swing * legSwing - jumpBlend * .5;
+  player.userData.arms[0].rotation.x = crouched ? -.55 : -swing * .32 - jumpBlend * .4;
+  player.userData.arms[1].rotation.x = crouched ? -.55 : swing * .32 - jumpBlend * .4;
+  player.position.y += ((crouched ? -.28 : 0) - player.position.y) * Math.min(1, dt * 12);
+  if (!inCar && !onGround) { verticalVelocity -= 18 * dt; player.position.y += verticalVelocity * dt; if (player.position.y <= 0) { player.position.y = 0; verticalVelocity = 0; onGround = true; } }
+  jumpBlend = THREE.MathUtils.clamp(Math.abs(verticalVelocity) / 7.2, 0, 1);
+  if (equipTime > 0) equipTime = Math.max(0, equipTime - dt);
+  const equipProgress = 1 - equipTime / .28;
+  const equipDip = equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .2 : 0;
+  const bob = movingKeys && !inCar ? Math.sin(walkPhase * 2) * (running ? .035 : crouched ? .008 : .018) : Math.sin(clock.elapsedTime * 1.5) * .006;
+  gear.position.y = -.34 + bob - equipDip - jumpBlend * .045;
+  gear.position.x = .42 + (running ? Math.sin(walkPhase) * .018 : 0);
+  gear.rotation.x = -.04 + (movingKeys && !inCar ? Math.sin(walkPhase) * .035 : 0) + jumpBlend * .06;
+  gear.rotation.z = (running ? Math.sin(walkPhase) * .025 : 0) + (equipTime > 0 ? Math.sin(equipProgress * Math.PI) * .12 : 0);
   gear.visible = !inCar;
 
   if (inCar) {
@@ -297,7 +305,7 @@ function animate() {
   } else {
     const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
     const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-    const speed = keys.ShiftLeft ? 9 : 5.5;
+    const speed = crouched ? 2.4 : keys.ShiftLeft ? 9 : 5.5;
     moveDir.set(Math.sin(yaw), 0, Math.cos(yaw));
     sideDir.set(moveDir.z, 0, -moveDir.x);
     player.position.addScaledVector(moveDir, f * speed * dt);
@@ -307,7 +315,7 @@ function animate() {
 
   const camYaw = inCar ? carYaw : yaw;
   cameraFocus.copy(target.position);
-  cameraFocus.y += inCar ? 1.2 : 1.55;
+  cameraFocus.y += inCar ? 1.2 : (crouched ? 1.05 : 1.55);
   const distance = inCar ? 8 : 6;
   desiredCamera.set(-Math.sin(camYaw) * distance, inCar ? 3.5 : 2.4, -Math.cos(camYaw) * distance);
   desiredCamera.add(cameraFocus);
