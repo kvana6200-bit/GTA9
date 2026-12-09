@@ -110,7 +110,20 @@ function makePerson(x, z, color = 0x2d7777) {
   const shirt = mat(color), torso = new THREE.Group(); torso.position.y=1.28; g.add(torso);
   box(.68,.9,.38,shirt,0,0,0,torso);
   const head = new THREE.Group(); head.position.set(0,1.92,0); g.add(head);
-  box(.4,.43,.4,mats.skin,0,0,0,head); box(.42,.13,.42,mat(0x26343b),0,.22,0,head);
+  box(.4,.43,.4,mats.skin,0,0,0,head);
+  // Hair, ears and a readable face on the character's forward (+Z) side.
+  const hair = mat(0x26343b), eyeWhite = mat(0xf0eee4), iris = mat(0x263b45), faceDark = mat(0x342c2b);
+  box(.42,.13,.42,hair,0,.22,0,head);
+  box(.105,.105,.07,mats.skin,-.215,-.015,0,head);
+  box(.105,.105,.07,mats.skin,.215,-.015,0,head);
+  box(.078,.06,.025,eyeWhite,-.09,.055,.207,head);
+  box(.078,.06,.025,eyeWhite,.09,.055,.207,head);
+  box(.032,.045,.018,iris,-.09,.052,.228,head);
+  box(.032,.045,.018,iris,.09,.052,.228,head);
+  box(.09,.025,.035,hair,-.09,.105,.205,head);
+  box(.09,.025,.035,hair,.09,.105,.205,head);
+  box(.055,.075,.07,mats.skin,0,-.015,.235,head);
+  box(.105,.022,.025,faceDark,0,-.125,.214,head);
   const limb=(x,y,w,h,d,m)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);box(w,h,d,m,0,-h/2,0,p);return p;};
   const leftLeg=limb(-.19,.88,.22,.82,.24,mats.pants), rightLeg=limb(.19,.88,.22,.82,.24,mats.pants);
   const leftArm=limb(-.43,1.62,.2,.72,.22,shirt), rightArm=limb(.43,1.62,.2,.72,.22,shirt);
@@ -193,8 +206,9 @@ block(arms,.13,.105,.16,glove,-.105,-.145,-.16,0,0,.12);
 const carriedWeapons = [];
 for (let i=0;i<5;i++) {
   const held = makeWeapon(i);
-  held.position.set(0,-.61,.12);
-  held.rotation.y = Math.PI;
+  // The grip is aligned with the right palm; the muzzle points forward.
+  held.position.set(0, i===4 ? -.662 : -.616, i===0 ? .076 : i===4 ? .086 : -.058);
+  held.rotation.set(.72,Math.PI,0);
   held.scale.setScalar(.72);
   player.userData.arms[1].add(held);
   carriedWeapons.push(held);
@@ -328,8 +342,11 @@ function animate() {
   const legSwing = running ? .72 : .48;
   player.userData.legs[0].rotation.x = crouched ? -.85 : swing * legSwing - jumpBlend * .5;
   player.userData.legs[1].rotation.x = crouched ? -.85 : -swing * legSwing - jumpBlend * .5;
-  player.userData.arms[0].rotation.x = crouched ? -.55 : -swing * .32 - jumpBlend * .4;
-  player.userData.arms[1].rotation.x = crouched ? -.55 : swing * .32 - jumpBlend * .4;
+  // Keep both forearms raised in a two-handed carry pose.
+  player.userData.arms[0].rotation.x = crouched ? -.92 : -.82 - swing * .06 - jumpBlend * .18;
+  player.userData.arms[0].rotation.z = .48;
+  player.userData.arms[1].rotation.x = crouched ? -.92 : -.82 + swing * .045 - jumpBlend * .18;
+  player.userData.arms[1].rotation.z = -.12;
   player.userData.torso.position.y = crouched ? 1.05 : 1.28;
   player.userData.head.position.y = crouched ? 1.58 : 1.92;
   player.userData.legs[0].position.y = crouched ? .72 : .88;
