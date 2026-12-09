@@ -140,6 +140,15 @@ const grip = propBox(.12,.22,.14,gearDark,0,-.16,.13); propParts.push(grip);
 const muzzle = propBox(.09,.09,.16,gearMetal,0,.015,-.31); propParts.push(muzzle);
 const accent = propBox(.07,.07,.07,gearAccent,0,.02,.08); propParts.push(accent);
 const blade = propBox(.055,.055,.62,gearMetal,0,.015,-.12); propParts.push(blade);
+const gearBarrel = new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.34,8), gearMetal); gearBarrel.rotation.x=Math.PI/2; gearBarrel.position.set(0,.015,-.39); gear.add(gearBarrel);
+const gearMagazine = propBox(.11,.25,.16,gearDark,0,-.19,-.02);
+const gearStock = propBox(.16,.12,.25,mat(0x34464b),0,-.015,.34);
+const gearScope = new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.22,8),gearDark); gearScope.rotation.x=Math.PI/2; gearScope.position.set(0,.15,-.04); gear.add(gearScope);
+const gearBladeTip = new THREE.Mesh(new THREE.ConeGeometry(.075,.3,4),gearMetal); gearBladeTip.rotation.x=-Math.PI/2; gearBladeTip.position.set(0,.015,-.57); gear.add(gearBladeTip);
+const sleeveL = propBox(.14,.16,.42,mat(0x287f82),-.22,-.18,.18); sleeveL.rotation.z=-.35;
+const sleeveR = propBox(.14,.16,.42,mat(0x287f82),.2,-.2,.22); sleeveR.rotation.z=.3;
+const handL = propBox(.13,.11,.14,mats.skin,-.17,-.09,-.02);
+const handR = propBox(.13,.11,.14,mats.skin,.15,-.1,.02);
 let selectedGear = 2, wheelOpen = false, equipTime = 0, walkPhase = 0;
 let yaw = 0, pitch = -.12, locked = false, inCar = false, velocity = 0, carYaw = 0;
 let crouched = false, verticalVelocity = 0, onGround = true, jumpBlend = 0;
@@ -152,6 +161,13 @@ function updateGear() {
   if (selectedGear === 2) { show(0,1,2,3,4); base.scale.set(1,1,1.45); top.scale.set(1,1,1.35); }
   if (selectedGear === 3) { show(0,1,3,4); base.scale.set(.8,.9,1.8); top.scale.set(.85,1,1.8); }
   if (selectedGear === 4) { show(2,5,4); blade.scale.set(1,1,1.4); }
+  gearBarrel.visible = selectedGear !== 4;
+  gearMagazine.visible = selectedGear === 1 || selectedGear === 2;
+  gearStock.visible = selectedGear === 1 || selectedGear === 2 || selectedGear === 3;
+  gearScope.visible = selectedGear === 3;
+  gearBladeTip.visible = selectedGear === 4;
+  sleeveL.visible = selectedGear !== 4; sleeveR.visible = selectedGear !== 4;
+  handL.visible = selectedGear !== 4; handR.visible = selectedGear !== 4;
   document.getElementById('gear-name').textContent = gearNames[selectedGear];
   document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.classList.toggle('selected',i===selectedGear));
   gear.visible = !inCar;
