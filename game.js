@@ -133,6 +133,53 @@ function makePerson(x, z, color = 0x2d7777) {
 const player = makePerson(0, 4, 0x287f82);
 player.rotation.y = Math.PI;
 
+// Lightweight foot-patrol NPC police. They patrol road loops and move toward the player
+// when the wanted indicator is active; no combat or damage simulation is used.
+const cops = [];
+function addCop(x,z,route) {
+  const cop=makePerson(x,z,0x172b43);
+  cop.userData.route=route.map(p=>new THREE.Vector3(p[0],0,p[1]));
+  cop.userData.routeIndex=0;
+  cop.userData.patrolPhase=Math.random()*Math.PI*2;
+  const uniformBadge=mat(0xe0c56c), uniformDark=mat(0x101c2a), capMat=mat(0x101c2a);
+  box(.44,.12,.44,capMat,0,.255,0,cop.userData.head);
+  box(.19,.035,.025,uniformBadge,-.18,.13,.205,cop.userData.torso);
+  box(.08,.08,.025,uniformBadge,.19,.12,.205,cop.userData.torso);
+  box(.7,.12,.4,uniformDark,0,-.32,0,cop.userData.torso);
+  box(.08,.1,.04,uniformBadge,.27,-.32,.21,cop.userData.torso);
+  cop.userData.isCop=true;
+  cops.push(cop);
+}
+addCop(22,2,[[22,2],[22,22],[2,22],[2,2]]);
+addCop(-22,-2,[[-22,-2],[-22,-22],[-2,-22],[-2,-2]]);
+addCop(2,26,[[2,26],[26,26],[26,2],[2,2]]);
+addCop(-26,-26,[[-26,-26],[-26,-2],[-2,-2],[-2,-26]]);
+let wantedLevel=0, wantedDecay=0;
+
+// Reusable short-lived visual tracer; it is an arcade effect only.
+const tracerMaterial=new THREE.LineBasicMaterial({color:0xffe5a0,transparent:true,opacity:.95,depthTest:false});
+const tracerGeometry=new THREE.BufferGeometry();
+tracerGeometry.setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+const tracer=new THREE.Line(tracerGeometry,tracerMaterial);
+tracer.visible=false;
+tracer.renderOrder=10;
+scene.add(tracer);
+let tracerLife=0, shotCooldown=0;
+const shotStart=new THREE.Vector3(), shotDirection=new THREE.Vector3(), shotEnd=new THREE.Vector3();
+function fireVisualTracer() {
+  if(!locked || wheelOpen || inCar || shotCooldown>0) return;
+  camera.getWorldPosition(shotStart);
+  camera.getWorldDirection(shotDirection);
+  shotStart.addScaledVector(shotDirection,.65);
+  shotEnd.copy(shotStart).addScaledVector(shotDirection,72);
+  tracer.geometry.setFromPoints([shotStart,shotEnd]);
+  tracer.visible=true;
+  tracerLife=.075;
+  shotCooldown=.18;
+  if(wantedLevel===0) { wantedLevel=1; wantedDecay=0; toast('ПОЛИЦИЯ ПОЛУЧИЛА СИГНАЛ'); }
+}
+renderer.domElement.addEventListener('mousedown',e=>{if(e.button===0) fireVisualTracer();});
+
 // Five distinct original low-poly game props with camera-attached hands.
 const gearNames = ['ПИСТОЛЕТ','ДРОБОВИК','АВТОМАТ','ВИНТОВКА','КЛИНОК'];
 const gear = new THREE.Group(); camera.add(gear);
@@ -221,6 +268,7 @@ function updateGear() {
   weaponModels.forEach((m,i)=>m.visible=i===selectedGear);
   carriedWeapons.forEach((m,i)=>m.visible=i===selectedGear);
   document.getElementById('gear-name').textContent=gearNames[selectedGear];
+  document.getElementById('weapon-label').textContent=gearNames[selectedGear];
   document.querySelectorAll('.wheel-slot').forEach((el,i)=>el.classList.toggle('selected',i===selectedGear));
   gear.visible=!inCar; equipTime=.42;
 }
@@ -318,8 +366,12 @@ function updateMap() {
     ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(160, p); ctx.stroke();
   }
   const pos = inCar ? car.position : player.position;
+  for(const cop of cops) {
+    ctx.fillStyle='#73a9ff';
+    ctx.beginPath(); ctx.arc(80+(cop.position.x-pos.x)*.9,80+(cop.position.z-pos.z)*.9,2.7,0,Math.PI*2); ctx.fill();
+  }
   ctx.fillStyle = '#66f0df';
-  ctx.beginPath(); ctx.arc(80 + pos.x * .3, 80 + pos.z * .3, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(80,80,4,0,Math.PI*2); ctx.fill();
 }
 updateMap();
 
@@ -334,6 +386,30 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .04);
   const target = inCar ? car : player;
+  shotCooldown=Math.max(0,shotCooldown-dt);
+  if(tracerLife>0) { tracerLife=Math.max(0,tracerLife-dt); if(tracerLife===0) tracer.visible=false; }
+  if(wantedLevel>0) { wantedDecay+=dt; if(wantedDecay>28) { wantedLevel=0; wantedDecay=0; toast('РОЗЫСК СНЯТ'); } }
+  for(const cop of cops) {
+    const route=cop.userData.route;
+    const toPlayer=new THREE.Vector3().subVectors(player.position,cop.position); toPlayer.y=0;
+    let direction, speed;
+    if(wantedLevel>0 && toPlayer.length()<95) {
+      direction=toPlayer.normalize(); speed=3.1;
+    } else {
+      const waypoint=route[cop.userData.routeIndex];
+      const delta=new THREE.Vector3().subVectors(waypoint,cop.position); delta.y=0;
+      if(delta.length()<1.8) cop.userData.routeIndex=(cop.userData.routeIndex+1)%route.length;
+      direction=delta.lengthSq()>.01?delta.normalize():new THREE.Vector3();
+      speed=1.35;
+    }
+    cop.position.addScaledVector(direction,speed*dt);
+    if(direction.lengthSq()>.01) cop.rotation.y=Math.atan2(direction.x,direction.z);
+    const phase=clock.elapsedTime*5+cop.userData.patrolPhase;
+    cop.userData.legs[0].rotation.x=Math.sin(phase)*.24;
+    cop.userData.legs[1].rotation.x=-Math.sin(phase)*.24;
+    cop.userData.arms[0].rotation.x=-.12;
+    cop.userData.arms[1].rotation.x=-.12;
+  }
   const moving = inCar ? Math.abs(velocity) > .25 : (keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
   const movingKeys = !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
   const running = movingKeys && keys.ShiftLeft && !crouched;
@@ -404,7 +480,12 @@ function animate() {
   if (mapTimer > .5) { updateMap(); mapTimer = 0; }
   hudTimer += dt;
   if (hudTimer > .25) {
-    document.getElementById('mode').textContent = inCar ? 'ЗА РУЛЁМ' : 'ПЕШКОМ';
+    document.getElementById('mode').textContent = inCar ? 'ЗА РУЛЁМ' : crouched ? 'ПРИСЕД' : running ? 'БЕГ' : 'ПЕШКОМ';
+    document.getElementById('wanted').innerHTML = Array.from({length:5},(_,i)=>'<span class="'+(i<wantedLevel?'active':'')+'">★</span>').join('');
+    document.getElementById('health').textContent='100';
+    document.getElementById('armor').textContent='100';
+    document.getElementById('health-fill').style.width='100%';
+    document.getElementById('armor-fill').style.width='100%';
     hudTimer = 0;
   }
   renderer.render(scene, camera);
